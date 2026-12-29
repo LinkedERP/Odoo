@@ -25,7 +25,10 @@ class TestRecurring(ForecastCommon):
                                         limit=1) or Plan.create({
                                             'name': 'Monthly (test)', 'billing_period_value': 1,
                                             'billing_period_unit': 'month'})
+            # Choosing a plan makes Odoo Subscriptions price the line again from the price list.
+            order.order_line.price_unit = 1788.0
         order.action_confirm()
+        self.assertEqual(order.amount_untaxed, 1788.0)
         return order
 
     def monthly_invoice(self, order, day):
