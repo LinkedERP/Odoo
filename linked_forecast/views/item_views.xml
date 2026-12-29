@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_item_list" model="ir.ui.view">
+        <field name="name">linked.forecast.item.list</field>
+        <field name="model">linked.forecast.item</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-success="done" decoration-danger="not done and is_required">
+                <header>
+                    <button name="action_expense_accept" type="object" string="Accept Proposal"
+                            help="Accept the proposal for the selected expense lines"/>
+                </header>
+                <field name="step_name" string="Step"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="description" optional="show"/>
+                <field name="owner_id" optional="hide"/>
+                <field name="kind" optional="hide"/>
+                <field name="engagement_types" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="order_value" optional="show"/>
+                <field name="invoiced_cutoff" optional="show"/>
+                <field name="remaining" optional="show"/>
+                <field name="uninvoiced" optional="hide"/>
+                <field name="total_forecast" string="Forecast"/>
+                <field name="response_summary"/>
+                <field name="is_required" optional="hide"/>
+                <field name="done" widget="boolean"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_item_search" model="ir.ui.view">
+        <field name="name">linked.forecast.item.search</field>
+        <field name="model">linked.forecast.item</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="owner_id"/>
+                <filter name="open" string="Outstanding" domain="[('done', '=', False)]"/>
+                <filter name="required" string="Response Required" domain="[('is_required', '=', True)]"/>
+                <separator/>
+                <filter name="quotes" string="Quotes" domain="[('kind', '=', 'quote')]"/>
+                <filter name="orders" string="Sales Orders" domain="[('kind', '=', 'order')]"/>
+                <filter name="entries" string="No Sales Order" domain="[('kind', '=', 'entry')]"/>
+                <filter name="expenses" string="Expenses" domain="[('kind', '=', 'expense')]"/>
+                <group>
+                    <filter name="group_step" string="Step" context="{'group_by': 'step'}"/>
+                    <filter name="group_owner" string="Director" context="{'group_by': 'owner_id'}"/>
+                    <filter name="group_partner" string="Partner" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_item_form" model="ir.ui.view">
+        <field name="name">linked.forecast.item.form</field>
+        <field name="model">linked.forecast.item</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header>
+                    <button name="action_quote_confirm" type="object" string="Confirm Quote" class="btn-primary"
+                            invisible="kind != 'quote' or review_state == 'submitted' or quote_response in ('confirm', 'cancel')"/>
+                    <button name="action_quote_extend" type="object" string="Extend Quote"
+                            invisible="kind != 'quote' or review_state == 'submitted' or quote_response in ('confirm', 'cancel')"/>
+                    <button name="action_quote_cancel" type="object" string="Cancel Quote"
+                            invisible="kind != 'quote' or review_state == 'submitted' or quote_response in ('confirm', 'cancel')"/>
+                    <button name="action_quote_no_action" type="object" string="No Action"
+                            invisible="kind != 'quote' or is_required or quote_response or review_state == 'submitted'"/>
+                    <button name="action_quote_include" type="object" string="Include in Budget"
+                            invisible="kind != 'quote' or quote_included or review_state == 'submitted' or quote_response in ('confirm', 'cancel')"/>
+                    <button name="action_quote_exclude" type="object" string="Remove from Budget"
+                            invisible="kind != 'quote' or not quote_included or review_state == 'submitted'"/>
+                    <button name="action_raise_invoice" type="object" string="Raise Invoice" class="btn-primary"
+                            invisible="kind != 'order' or not has_uninvoiced or review_state == 'submitted'"/>
+                    <button name="action_close_order" type="object" string="Close Order"
+                            invisible="kind != 'order' or order_completed or order_response == 'close' or review_state == 'submitted'"/>
+                    <button name="action_entry_link" type="object" string="Link to Quote or Order"
+                            invisible="kind != 'entry' or entry_response in ('withdraw', 'link', 'billed') or review_state == 'submitted'"/>
+                    <button name="action_entry_billed" type="object" string="Mark as Billed"
+                            confirm="The entry will no longer return in later cycles. Continue?"
+                            invisible="kind != 'entry' or entry_response in ('withdraw', 'link', 'billed') or review_state == 'submitted'"/>
+                    <button name="action_entry_withdraw" type="object" string="Withdraw"
+                            confirm="The entry and its amounts will be withdrawn. Continue?"
+                            invisible="kind != 'entry' or entry_response in ('withdraw', 'link', 'billed') or review_state == 'submitted'"/>
+                    <button name="action_refresh" type="object" string="Refresh from Odoo"
+                            invisible="review_state == 'submitted'"/>
+                    <button name="action_open_source" type="object" string="Open Record"/>
+                </header>
+                <div class="alert alert-info mb-0" role="alert" invisible="review_state != 'submitted'">
+                    This review is submitted. The forecast is read-only until a Managing Director reopens it.
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="done">
+                    <strong>Outstanding</strong>
+                    <field name="issues" class="d-block"/>
+                </div>
+                <sheet>
+                    <field name="review_state" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="done" invisible="1"/>
+                    <field name="is_overbilled" invisible="1"/>
+                    <field name="has_uninvoiced" invisible="1"/>
+                    <field name="order_completed" invisible="1"/>
+                    <field name="quote_included" invisible="1"/>
+                    <field name="previous_item_id" invisible="1"/>
+                    <field name="exp_level" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name" string="Forecast Item"/>
+                        <h1><field name="name"/></h1>
+                        <field name="step_name"/>
+                    </div>
+                    <group>
+                        <group string="Record">
+                            <field name="kind"/>
+                            <field name="partner_id"/>
+                            <field name="description" invisible="kind == 'expense'"/>
+                            <field name="owner_id"/>
+                            <field name="review_id"/>
+                            <field name="order_state" invisible="kind not in ('quote', 'order')"/>
+                            <field name="validity_date" invisible="kind != 'quote'"/>
+                            <field name="engagement_types" string="Engagement Type" invisible="kind not in ('quote', 'order')"/>
+                            <field name="is_required" invisible="kind != 'quote'"/>
+                        </group>
+                        <group string="Figures at Cut-off" invisible="kind not in ('quote', 'order')">
+                            <field name="cutoff_date"/>
+                            <field name="order_value"/>
+                            <field name="invoiced_cutoff" invisible="kind != 'order'"/>
+                            <field name="remaining" invisible="kind != 'order'"/>
+                            <field name="invoiced_current" invisible="kind != 'order'"/>
+                            <field name="uninvoiced" invisible="kind != 'order'"/>
+                            <field name="uninvoiced_detail" invisible="not has_uninvoiced" nolabel="1" colspan="2"/>
+                            <field name="draft_invoiced" invisible="kind != 'order' or not draft_invoiced"/>
+                        </group>
+                    </group>
+                    <group string="Quote" invisible="kind != 'quote'">
+                        <group>
+                            <field name="quote_response" readonly="1"/>
+                            <field name="quote_included"/>
+                            <field name="comment" readonly="review_state == 'submitted'"/>
+                        </group>
+                        <group>
+                            <field name="extension_count" string="Times Extended"/>
+                            <field name="extension_history" invisible="not extension_count"/>
+                        </group>
+                    </group>
+                    <group string="Overbilled" invisible="not is_overbilled or order_completed">
+                        <field name="overbilled_response" widget="radio" readonly="review_state == 'submitted' or overbilled_response == 'close'"/>
+                        <field name="overbilled_reason" invisible="overbilled_response != 'keep_open'"
+                               readonly="review_state == 'submitted'" required="overbilled_response == 'keep_open'"/>
+                    </group>
+                    <group string="Delivered, Not Invoiced" invisible="not has_uninvoiced">
+                        <field name="delivery_response" widget="radio" readonly="review_state == 'submitted'"/>
+                        <field name="delivery_reason" invisible="delivery_response not in ('defer', 'not_invoiced')"
+                               readonly="review_state == 'submitted'"/>
+                        <field name="expected_month" invisible="delivery_response != 'defer'" readonly="review_state == 'submitted'"/>
+                    </group>
+                    <group string="Forecast Response" invisible="kind != 'order'">
+                        <group>
+                            <field name="order_response" widget="radio"
+                                   readonly="review_state == 'submitted' or order_response == 'close' or order_completed"/>
+                        </group>
+                        <group>
+                            <field name="reason_id" readonly="review_state == 'submitted'"
+                                   options="{'no_create': True}"
+                                   domain="[('usage', '=', 'nil' if order_response == 'nil' else 'shortfall')]"/>
+                            <field name="replacement_order_id" invisible="not replacement_order_id"/>
+                            <field name="comment" readonly="review_state == 'submitted'"/>
+                        </group>
+                    </group>
+                    <group string="Entry without a Sales Order" invisible="kind != 'entry'">
+                        <group>
+                            <field name="entry_id"/>
+                            <field name="entry_response" widget="radio"
+                                   readonly="review_state == 'submitted' or entry_response in ('withdraw', 'link', 'billed')"/>
+                        </group>
+                        <group>
+                            <field name="link_order_id" options="{'no_create': True}"
+                                   readonly="review_state == 'submitted' or entry_response in ('withdraw', 'link', 'billed')"/>
+                        </group>
+                    </group>
+                    <group string="Expense Line" invisible="kind != 'expense'">
+                        <group>
+                            <field name="exp_account_id"/>
+                            <field name="exp_partner_id" invisible="exp_level != 'vendor'" readonly="review_state == 'submitted'"/>
+                            <field name="exp_description" invisible="exp_level != 'vendor' or exp_partner_id" readonly="review_state == 'submitted'"/>
+                            <field name="lob_plan_id" invisible="1"/>
+                            <field name="exp_lob_id" readonly="review_state == 'submitted'" options="{'no_create': True}"
+                                   domain="[('plan_id', 'child_of', lob_plan_id), ('company_id', 'in', (False, company_id))]"/>
+                            <field name="exp_average"/>
+                            <field name="expense_response" widget="radio" readonly="review_state == 'submitted'"/>
+                        </group>
+                        <group>
+                            <field name="exp_pattern" readonly="review_state == 'submitted'"/>
+                            <field name="exp_currency_id" readonly="review_state == 'submitted'" invisible="exp_pattern in ('average', 'nil')" options="{'no_create': True}"/>
+                            <field name="exp_amount" readonly="review_state == 'submitted'" invisible="exp_pattern not in ('fixed', 'periodic', 'once')"/>
+                            <field name="exp_quantity" readonly="review_state == 'submitted'" invisible="exp_pattern not in ('qty_rate', 'growing')"/>
+                            <field name="exp_quantity_step" readonly="review_state == 'submitted'" invisible="exp_pattern != 'growing'"/>
+                            <field name="exp_rate" readonly="review_state == 'submitted'" invisible="exp_pattern not in ('qty_rate', 'growing')"/>
+                            <field name="exp_start_month" readonly="review_state == 'submitted'" invisible="exp_pattern not in ('growing', 'periodic', 'once')"/>
+                            <field name="exp_interval_months" readonly="review_state == 'submitted'" invisible="exp_pattern != 'periodic'"/>
+                            <field name="exp_assumption" readonly="review_state == 'submitted'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Monthly Amounts" name="amounts">
+                            <field name="amount_ids" readonly="review_state == 'submitted' or kind == 'expense'">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="month"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="milestone_id" optional="show" readonly="1"/>
+                                    <field name="milestone_date" optional="show" readonly="not milestone_id"/>
+                                </list>
+                            </field>
+                            <group>
+                                <group invisible="kind == 'expense'">
+                                    <field name="total_forecast"/>
+                                    <field name="total_year"/>
+                                    <field name="difference" invisible="kind == 'entry'"/>
+                                </group>
+                                <group invisible="kind == 'expense'">
+                                    <field name="assumption" readonly="review_state == 'submitted'" placeholder="Basis of the forecast; mandatory, also for a nil forecast"/>
+                                </group>
+                            </group>
+                            <group string="Entry Aids" invisible="kind == 'expense' or review_state == 'submitted'">
+                                <group>
+                                    <field name="aid_start"/>
+                                    <field name="aid_months"/>
+                                    <field name="aid_amount"/>
+                                    <field name="aid_quantity"/>
+                                    <field name="aid_rate"/>
+                                </group>
+                                <group>
+                                    <button name="action_aid_full" type="object" string="In Full" class="btn-secondary" colspan="2"
+                                            help="Bill the remaining value in full in the start month" invisible="kind == 'entry'"/>
+                                    <button name="action_aid_instalments" type="object" string="Equal Instalments" class="btn-secondary" colspan="2"
+                                            help="Spread the remaining value equally over the number of months" invisible="kind == 'entry'"/>
+                                    <button name="action_aid_repeat" type="object" string="Repeat Monthly Amount" class="btn-secondary" colspan="2"
+                                            help="Repeat the monthly amount from the start month; with no number of months, to the financial year end"/>
+                                    <button name="action_aid_quantity_rate" type="object" string="Quantity x Rate" class="btn-secondary" colspan="2"
+                                            help="Quantity x rate in each month from the start month"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Previous Forecast" name="previous" invisible="not previous_item_id">
+                            <field name="previous_amount_ids" readonly="1">
+                                <list>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="month"/>
+                                    <field name="amount" sum="Total"/>
+                                </list>
+                            </field>
+                            <group>
+                                <field name="previous_assumption"/>
+                            </group>
+                        </page>
+                        <page string="Actuals and Overrides" name="expense" invisible="kind != 'expense'">
+                            <button name="action_open_source" type="object" string="Edit Exclusions and Overrides" class="btn-secondary"/>
+                            <separator string="Recent Actuals"/>
+                            <field name="exp_actual_ids" readonly="1">
+                                <list>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="month"/>
+                                    <field name="amount"/>
+                                    <field name="exclude_month"/>
+                                    <field name="excluded_amount"/>
+                                    <field name="exclusion_reason"/>
+                                </list>
+                            </field>
+                            <separator string="Single-Month Overrides"/>
+                            <field name="exp_override_ids" readonly="1">
+                                <list>
+                                    <field name="month"/>
+                                    <field name="amount"/>
+                                    <field name="reason"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_my_items" model="ir.actions.act_window">
+        <field name="name">My Forecast Items</field>
+        <field name="res_model">linked.forecast.item</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('owner_id', '=', uid), ('cycle_id.state', '=', 'open')]</field>
+        <field name="context">{'search_default_open': 1, 'search_default_group_step': 1}</field>
+    </record>
+
+    <record id="action_my_expense_items" model="ir.actions.act_window">
+        <field name="name">My Expense Lines</field>
+        <field name="res_model">linked.forecast.item</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('owner_id', '=', uid), ('cycle_id.state', '=', 'open'), ('kind', '=', 'expense')]</field>
+    </record>
+
+    <record id="action_all_items" model="ir.actions.act_window">
+        <field name="name">All Forecast Items</field>
+        <field name="res_model">linked.forecast.item</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('cycle_id.state', '=', 'open')]</field>
+        <field name="context">{'search_default_group_owner': 1}</field>
+    </record>
+</odoo>

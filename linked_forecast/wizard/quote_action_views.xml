@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_quote_action_form" model="ir.ui.view">
+        <field name="name">linked.forecast.quote.action.form</field>
+        <field name="model">linked.forecast.quote.action</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="alert alert-warning" role="alert">
+                    <field name="warning" class="d-block"/>
+                </div>
+                <group>
+                    <field name="item_id" invisible="1"/>
+                    <field name="action" invisible="1"/>
+                    <field name="order_id"/>
+                    <field name="new_date" invisible="action != 'extend'" required="action == 'extend'"/>
+                    <field name="comment" required="action in ('cancel', 'extend')"/>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="Accept and Update Odoo" class="btn-primary"/>
+                    <button string="Decline" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

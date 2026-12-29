@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_expense_list" model="ir.ui.view">
+        <field name="name">linked.forecast.expense.list</field>
+        <field name="model">linked.forecast.expense</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not active" decoration-warning="not confirmed">
+                <field name="code"/>
+                <field name="account_id"/>
+                <field name="partner_id"/>
+                <field name="description" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="owner_id"/>
+                <field name="assigned_owner_id" optional="show" groups="linked_forecast.group_forecast_md"/>
+                <field name="lob_id"/>
+                <field name="pattern"/>
+                <field name="average"/>
+                <field name="amount" optional="show"/>
+                <field name="currency_id" optional="show"/>
+                <field name="confirmed" optional="show"/>
+                <field name="restricted" optional="hide"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_expense_form" model="ir.ui.view">
+        <field name="name">linked.forecast.expense.form</field>
+        <field name="model">linked.forecast.expense</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_open_item" type="object" string="Open in Review" invisible="not id"/>
+                </header>
+                <sheet>
+                    <field name="active" invisible="1"/>
+                    <field name="lob_plan_id" invisible="1"/>
+                    <field name="level" invisible="1"/>
+                    <field name="company_currency_id" invisible="1"/>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group string="Line">
+                            <field name="account_setup_id" options="{'no_create': True}" readonly="id"/>
+                            <field name="partner_id" invisible="level != 'vendor'"/>
+                            <field name="description" invisible="level != 'vendor' or partner_id"
+                                   placeholder="Vendor to be confirmed"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="owner_id"/>
+                            <field name="assigned_owner_id" groups="linked_forecast.group_forecast_md"
+                                   options="{'no_create': True}"/>
+                            <field name="restricted"/>
+                            <field name="lob_id" options="{'no_create': True}"/>
+                            <field name="confirmed"/>
+                        </group>
+                        <group string="Pattern">
+                            <field name="average"/>
+                            <field name="pattern"/>
+                            <field name="currency_id" invisible="pattern in ('average', 'nil')" options="{'no_create': True}"/>
+                            <field name="amount" invisible="pattern not in ('fixed', 'periodic', 'once')"/>
+                            <field name="quantity" invisible="pattern not in ('qty_rate', 'growing')"/>
+                            <field name="quantity_step" invisible="pattern != 'growing'"/>
+                            <field name="rate" invisible="pattern not in ('qty_rate', 'growing')"/>
+                            <field name="start_month" invisible="pattern not in ('growing', 'periodic', 'once')"/>
+                            <field name="interval_months" invisible="pattern != 'periodic'"/>
+                            <field name="assumption" placeholder="Mandatory for any basis other than the average"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Recent Actuals" name="actuals">
+                            <p class="text-muted">Exclude a whole month, or part of an amount, from the average. A reason is required.</p>
+                            <field name="recent_actual_ids">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="month"/>
+                                    <field name="amount"/>
+                                    <field name="exclude_month"/>
+                                    <field name="excluded_amount"/>
+                                    <field name="exclusion_reason"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Single-Month Overrides" name="overrides">
+                            <field name="override_ids">
+                                <list editable="bottom">
+                                    <field name="month"/>
+                                    <field name="amount"/>
+                                    <field name="reason"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="All Actuals" name="all_actuals">
+                            <field name="actual_ids" readonly="1">
+                                <list>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="month"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="in_window"/>
+                                    <field name="exclude_month"/>
+                                    <field name="excluded_amount"/>
+                                    <field name="exclusion_reason"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_expense_search" model="ir.ui.view">
+        <field name="name">linked.forecast.expense.search</field>
+        <field name="model">linked.forecast.expense</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="owner_id"/>
+                <field name="account_id"/>
+                <filter name="unconfirmed" string="Not Confirmed" domain="[('confirmed', '=', False)]"/>
+                <filter name="unassigned" string="Not Assigned to a Director" groups="linked_forecast.group_forecast_md" domain="[('assigned_owner_id', '=', False), ('account_setup_id.owner_id', '=', False)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_owner" string="Owner" context="{'group_by': 'owner_id'}"/>
+                    <filter name="group_account" string="Account" context="{'group_by': 'account_id'}"/>
+                    <filter name="group_pattern" string="Pattern" context="{'group_by': 'pattern'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_my_expenses" model="ir.actions.act_window">
+        <field name="name">Expense Lines</field>
+        <field name="res_model">linked.forecast.expense</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('owner_id', '=', uid)]</field>
+    </record>
+
+    <record id="action_expenses" model="ir.actions.act_window">
+        <field name="name">Expense Lines and Assignments</field>
+        <field name="res_model">linked.forecast.expense</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_account': 1}</field>
+    </record>
+</odoo>

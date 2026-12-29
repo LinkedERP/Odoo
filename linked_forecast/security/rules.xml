@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <record id="rule_cycle_company" model="ir.rule">
+        <field name="name">Forecasting: Cycle, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_cycle"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_cycle_director" model="ir.rule">
+        <field name="name">Forecasting: Cycle, own records</field>
+        <field name="model_id" ref="model_linked_forecast_cycle"/>
+        <field name="groups" eval="[(4, ref('group_forecast_director'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_cycle_md" model="ir.rule">
+        <field name="name">Forecasting: Cycle, all records</field>
+        <field name="model_id" ref="model_linked_forecast_cycle"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_review_company" model="ir.rule">
+        <field name="name">Forecasting: Review, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_review"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_review_director" model="ir.rule">
+        <field name="name">Forecasting: Review, own records</field>
+        <field name="model_id" ref="model_linked_forecast_review"/>
+        <field name="groups" eval="[(4, ref('group_forecast_director'))]"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_review_md" model="ir.rule">
+        <field name="name">Forecasting: Review, all records</field>
+        <field name="model_id" ref="model_linked_forecast_review"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_item_company" model="ir.rule">
+        <field name="name">Forecasting: Item, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_item"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_item_director" model="ir.rule">
+        <field name="name">Forecasting: Item, own records</field>
+        <field name="model_id" ref="model_linked_forecast_item"/>
+        <field name="groups" eval="[(4, ref('group_forecast_director'))]"/>
+        <field name="domain_force">[('owner_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_item_md" model="ir.rule">
+        <field name="name">Forecasting: Item, all records</field>
+        <field name="model_id" ref="model_linked_forecast_item"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_amount_company" model="ir.rule">
+        <field name="name">Forecasting: Amount, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_amount"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_amount_director" model="ir.rule">
+        <field name="name">Forecasting: Amount, own records</field>
+        <field name="model_id" ref="model_linked_forecast_amount"/>
+        <field name="groups" eval="[(4, ref('group_forecast_director'))]"/>
+        <field name="domain_force">[('owner_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_amount_md" model="ir.rule">
+        <field name="name">Forecasting: Amount, all records</field>
+        <field name="model_id" ref="model_linked_forecast_amount"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_entry_company" model="ir.rule">
+        <field name="name">Forecasting: Entry, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_entry"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_entry_director" model="ir.rule">
+        <field name="name">Forecasting: Entry, own records</field>
+        <field name="model_id" ref="model_linked_forecast_entry"/>
+        <field name="groups" eval="[(4, ref('group_forecast_director'))]"/>
+        <field name="domain_force">[('owner_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_entry_md" model="ir.rule">
+        <field name="name">Forecasting: Entry, all records</field>
+        <field name="model_id" ref="model_linked_forecast_entry"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_account_company" model="ir.rule">
+        <field name="name">Forecasting: Account set-up, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_account"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_account_md" model="ir.rule">
+        <field name="name">Forecasting: Account set-up, all records</field>
+        <field name="model_id" ref="model_linked_forecast_account"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_expense_company" model="ir.rule">
+        <field name="name">Forecasting: Expense line, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_expense"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_expense_director" model="ir.rule">
+        <field name="name">Forecasting: Expense line, own records</field>
+        <field name="model_id" ref="model_linked_forecast_expense"/>
+        <field name="groups" eval="[(4, ref('group_forecast_director'))]"/>
+        <field name="domain_force">[('owner_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_expense_md" model="ir.rule">
+        <field name="name">Forecasting: Expense line, all records</field>
+        <field name="model_id" ref="model_linked_forecast_expense"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_expense_override_company" model="ir.rule">
+        <field name="name">Forecasting: Expense override, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_expense_override"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_expense_override_director" model="ir.rule">
+        <field name="name">Forecasting: Expense override, own records</field>
+        <field name="model_id" ref="model_linked_forecast_expense_override"/>
+        <field name="groups" eval="[(4, ref('group_forecast_director'))]"/>
+        <field name="domain_force">[('owner_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_expense_override_md" model="ir.rule">
+        <field name="name">Forecasting: Expense override, all records</field>
+        <field name="model_id" ref="model_linked_forecast_expense_override"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_actual_company" model="ir.rule">
+        <field name="name">Forecasting: Actual, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_actual"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_actual_director" model="ir.rule">
+        <field name="name">Forecasting: Actual, own records</field>
+        <field name="model_id" ref="model_linked_forecast_actual"/>
+        <field name="groups" eval="[(4, ref('group_forecast_director'))]"/>
+        <field name="domain_force">[('owner_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_actual_md" model="ir.rule">
+        <field name="name">Forecasting: Actual, all records</field>
+        <field name="model_id" ref="model_linked_forecast_actual"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_submission_company" model="ir.rule">
+        <field name="name">Forecasting: Submission, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_submission"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_submission_director" model="ir.rule">
+        <field name="name">Forecasting: Submission, own records</field>
+        <field name="model_id" ref="model_linked_forecast_submission"/>
+        <field name="groups" eval="[(4, ref('group_forecast_director'))]"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_submission_md" model="ir.rule">
+        <field name="name">Forecasting: Submission, all records</field>
+        <field name="model_id" ref="model_linked_forecast_submission"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_submission_line_company" model="ir.rule">
+        <field name="name">Forecasting: Submission line, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_submission_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_submission_line_director" model="ir.rule">
+        <field name="name">Forecasting: Submission line, own records</field>
+        <field name="model_id" ref="model_linked_forecast_submission_line"/>
+        <field name="groups" eval="[(4, ref('group_forecast_director'))]"/>
+        <field name="domain_force">[('owner_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_submission_line_md" model="ir.rule">
+        <field name="name">Forecasting: Submission line, all records</field>
+        <field name="model_id" ref="model_linked_forecast_submission_line"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_budget_company" model="ir.rule">
+        <field name="name">Forecasting: Budget, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_budget"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_budget_md" model="ir.rule">
+        <field name="name">Forecasting: Budget, all records</field>
+        <field name="model_id" ref="model_linked_forecast_budget"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_budget_line_company" model="ir.rule">
+        <field name="name">Forecasting: Budget line, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_budget_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_budget_line_md" model="ir.rule">
+        <field name="name">Forecasting: Budget line, all records</field>
+        <field name="model_id" ref="model_linked_forecast_budget_line"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_event_company" model="ir.rule">
+        <field name="name">Forecasting: Event, companies of the user</field>
+        <field name="model_id" ref="model_linked_forecast_event"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_event_md" model="ir.rule">
+        <field name="name">Forecasting: Event, all records</field>
+        <field name="model_id" ref="model_linked_forecast_event"/>
+        <field name="groups" eval="[(4, ref('group_forecast_md'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>

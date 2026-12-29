@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_template_review_reminder" model="mail.template">
+        <field name="name">Forecasting: review reminder</field>
+        <field name="model_id" ref="model_linked_forecast_review"/>
+        <field name="subject">Forecast review {{ object.cycle_id.name }} for {{ object.company_id.name }}: due {{ format_date(object.date_due) }}</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <!-- Odoo 19 uses the default recipients of the record unless this is switched off. -->
+        <field name="use_default_to" eval="False"/>
+        <field name="partner_to">{{ object.user_id.partner_id.id }}</field>
+        <field name="description">Sent to a director whose forecast review is not submitted</field>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Dear <t t-out="object.user_id.name or ''">Director</t>,</p>
+    <p>
+        Your forecast review for <strong t-out="object.cycle_id.name or ''">January 2027</strong>
+        in <t t-out="object.company_id.name or ''">Company</t> is not yet submitted.
+        It is due on <strong t-out="format_date(object.date_due) or ''">8 January 2027</strong>.
+    </p>
+    <p>
+        Outstanding items: <strong t-out="object.open_count">0</strong>
+        of <t t-out="object.total_count">0</t>.
+    </p>
+    <p>Open the review in Odoo under Forecasting, My Forecast.</p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+</odoo>

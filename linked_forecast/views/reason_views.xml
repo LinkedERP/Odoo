@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_reason_list" model="ir.ui.view">
+        <field name="name">linked.forecast.reason.list</field>
+        <field name="model">linked.forecast.reason</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="usage"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_reasons" model="ir.actions.act_window">
+        <field name="name">Reasons</field>
+        <field name="res_model">linked.forecast.reason</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+</odoo>

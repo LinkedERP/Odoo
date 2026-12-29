@@ -1,0 +1,26 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_cycle_director,cycle director,model_linked_forecast_cycle,group_forecast_director,1,0,0,0
+access_cycle_md,cycle md,model_linked_forecast_cycle,group_forecast_md,1,0,0,0
+access_review_director,review director,model_linked_forecast_review,group_forecast_director,1,0,0,0
+access_item_director,item director,model_linked_forecast_item,group_forecast_director,1,1,1,0
+access_amount_director,amount director,model_linked_forecast_amount,group_forecast_director,1,1,1,1
+access_entry_director,entry director,model_linked_forecast_entry,group_forecast_director,1,1,1,0
+access_account_md,account md,model_linked_forecast_account,group_forecast_md,1,1,1,1
+access_expense_director,expense director,model_linked_forecast_expense,group_forecast_director,1,1,0,0
+access_expense_md,expense md,model_linked_forecast_expense,group_forecast_md,1,1,1,1
+access_override_director,override director,model_linked_forecast_expense_override,group_forecast_director,1,1,1,1
+access_actual_director,actual director,model_linked_forecast_actual,group_forecast_director,1,1,0,0
+access_submission_director,submission director,model_linked_forecast_submission,group_forecast_director,1,0,0,0
+access_submission_line_director,submission line director,model_linked_forecast_submission_line,group_forecast_director,1,0,0,0
+access_budget_md,budget md,model_linked_forecast_budget,group_forecast_md,1,0,0,0
+access_budget_line_md,budget line md,model_linked_forecast_budget_line,group_forecast_md,1,0,0,0
+access_event_md,event md,model_linked_forecast_event,group_forecast_md,1,0,0,0
+access_reason_director,reason director,model_linked_forecast_reason,group_forecast_director,1,0,0,0
+access_reason_md,reason md,model_linked_forecast_reason,group_forecast_md,1,1,1,1
+access_wizard_quote_action,quote action director,model_linked_forecast_quote_action,group_forecast_director,1,1,1,1
+access_wizard_close_order,close order director,model_linked_forecast_close_order,group_forecast_director,1,1,1,1
+access_wizard_reopen,reopen md,model_linked_forecast_reopen,group_forecast_md,1,1,1,1
+access_wizard_generate,generate md,model_linked_forecast_generate_budget,group_forecast_md,1,1,1,1
+access_wizard_generate_line,generate line md,model_linked_forecast_generate_budget_line,group_forecast_md,1,1,1,1
+access_wizard_import,import md,model_linked_forecast_import_patterns,group_forecast_md,1,1,1,1
+access_analytic_plan_director,analytic plan forecast director,analytic.model_account_analytic_plan,group_forecast_director,1,0,0,0
