@@ -11,12 +11,12 @@ ITEM_MODEL = 'account.report.budget.item'
 BUDGET_FIELDS = {'name': 'name', 'company': 'company_id'}
 ITEM_FIELDS = {'budget': 'budget_id', 'account': 'account_id', 'date': 'date', 'amount': 'amount'}
 # DC-11, 29 December 2026: the model names, the field names above and the
-# required company on the budget were confirmed on the staging copy. Existing
-# budget items could not be read by the login used, so the sign of the amount
-# and the day of the month are NOT yet confirmed.
-#
-# Sign of the amount of a Financial Budget item, relative to the budget lines
-# of the app (income negative, expenses positive). To be confirmed by DC-11.
+# required company on the budget were confirmed on the staging copy. The sign
+# and the date were confirmed on an Odoo 19 Enterprise development build by
+# entering a budget in the Profit and Loss report: Odoo stores one item per
+# month, dated the first day of the month, with income negative and expenses
+# positive (the sign of a journal balance). The budget lines of the app use
+# the same sign and the same date, so no conversion is needed.
 ITEM_SIGN = 1.0
 # Key of the transaction-local marker that allows the app itself to write.
 # It lives on the database cursor, so it cannot be set through the API.

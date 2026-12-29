@@ -59,9 +59,10 @@ class TestFinancialBudgetBridge(ForecastCommon):
         rent = items.filtered(lambda i: i.account_id == self.rent)
         self.assertEqual(sorted(rent.mapped('date')),
                          [date(2026, 9, 1), date(2026, 10, 1), date(2026, 11, 1), DEC, JAN, FEB])
-        self.assertEqual(set(rent.mapped('amount')), {adapter.ITEM_SIGN * 12000.0})
+        # Sign as Odoo itself stores it (DC-11): expenses positive, income negative.
+        self.assertEqual(set(rent.mapped('amount')), {12000.0})
         income = items.filtered(lambda i: i.account_id == self.income_ps)
-        self.assertEqual(set(income.mapped('amount')), {adapter.ITEM_SIGN * -20000.0})
+        self.assertEqual(set(income.mapped('amount')), {-20000.0})
         self.assertFalse(budget.difference_text)
 
     def test_generated_budget_is_protected(self):
