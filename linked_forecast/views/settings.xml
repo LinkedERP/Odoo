@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.linked.forecast</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="90"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Forecasting" string="Forecasting" name="linked_forecast"
+                     groups="linked_forecast.group_forecast_md">
+                    <block title="Review Cycle" id="linked_forecast_cycle">
+                        <setting id="lf_enabled" company_dependent="1"
+                                 help="Open a monthly review cycle for this company on day 1">
+                            <field name="lf_enabled"/>
+                        </setting>
+                        <setting id="lf_default_md" company_dependent="1"
+                                 help="Receives expense lines that are not assigned to a director">
+                            <field name="lf_default_md_id" options="{'no_create': True}"/>
+                        </setting>
+                    </block>
+                    <block title="Sales Orders" id="linked_forecast_orders">
+                        <setting id="lf_completed_field" company_dependent="1"
+                                 help="Existing field on the sales order that marks an order as Completed">
+                            <field name="lf_completed_field_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="lf_completed_field_type" invisible="1"/>
+                            <div class="content-group" invisible="lf_completed_field_type != 'selection'">
+                                <label for="lf_completed_value" string="Value that means Completed"/>
+                                <field name="lf_completed_value"/>
+                            </div>
+                        </setting>
+                        <setting id="lf_lob_plan" company_dependent="1"
+                                 help="Analytic plan that holds the lines of business">
+                            <field name="lf_lob_plan_id" options="{'no_create': True}"/>
+                        </setting>
+                    </block>
+                    <block title="Expenses" id="linked_forecast_expenses">
+                        <setting id="lf_average_months" company_dependent="1"
+                                 help="Number of closed months in the average of recent actuals">
+                            <field name="lf_average_months"/>
+                        </setting>
+                        <setting id="lf_default_lob" company_dependent="1"
+                                 help="LOB proposed on an expense line when recent actuals carry none">
+                            <field name="lf_default_lob_id" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="lf_new_year" company_dependent="1"
+                                 help="Ask expense owners for all 12 months of the next financial year">
+                            <field name="lf_new_year_open_to" readonly="1"/>
+                            <div class="mt8">
+                                <button name="action_lf_open_new_year" type="object" string="Open the Next Financial Year"
+                                        class="btn-link" icon="oi-arrow-right"
+                                        confirm="Every expense line will then require all 12 months of the next financial year. Continue?"/>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'linked_forecast', 'bin_size': False}</field>
+    </record>
+</odoo>

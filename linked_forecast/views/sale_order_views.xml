@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_forecast" model="ir.ui.view">
+        <field name="name">sale.order.form.linked.forecast</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Forecast" name="linked_forecast" groups="linked_forecast.group_forecast_director">
+                    <group>
+                        <group>
+                            <field name="lf_include_in_budget" readonly="1" invisible="state not in ('draft', 'sent')"/>
+                        </group>
+                        <group>
+                            <button name="action_lf_open_forecast" type="object" string="Open in Forecast Review"
+                                    class="btn-secondary" colspan="2"/>
+                        </group>
+                    </group>
+                    <separator string="Submitted Forecast (Current Versions)"/>
+                    <field name="lf_submission_line_ids" readonly="1">
+                        <list>
+                            <field name="cycle_id"/>
+                            <field name="version"/>
+                            <field name="month"/>
+                            <field name="account_id"/>
+                            <field name="lob_id"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="company_currency_id" column_invisible="1"/>
+                            <field name="amount" sum="Total"/>
+                            <field name="rate" optional="show"/>
+                            <field name="amount_company" optional="show"/>
+                            <field name="assumption"/>
+                            <field name="owner_id"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_order_exceptions" model="ir.actions.act_window">
+        <field name="name">Quotes and Orders without a Forecast Director</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('lf_exception', '=', True)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Every open quote and order has a salesperson in a forecasting group.</p>
+        </field>
+    </record>
+</odoo>

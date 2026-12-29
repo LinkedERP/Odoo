@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_budget_form_financial" model="ir.ui.view">
+        <field name="name">linked.forecast.budget.form.financial</field>
+        <field name="model">linked.forecast.budget</field>
+        <field name="inherit_id" ref="linked_forecast.view_budget_form"/>
+        <field name="arch" type="xml">
+            <field name="financial_budget_ref" position="after">
+                <field name="financial_budget_id" options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+</odoo>

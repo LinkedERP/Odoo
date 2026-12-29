@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Export of the detailed budget lines in the column layout of the August 2026 workbook (BUD-13). -->
+    <record id="export_budget_lines_august_2026" model="ir.exports">
+        <field name="name">Budget lines: August 2026 layout</field>
+        <field name="resource">linked.forecast.budget.line</field>
+    </record>
+    <record id="export_budget_line_date" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">date</field>
+    </record>
+    <record id="export_budget_line_account" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">account_id</field>
+    </record>
+    <record id="export_budget_line_partner" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">partner_id</field>
+    </record>
+    <record id="export_budget_line_reference" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">reference</field>
+    </record>
+    <record id="export_budget_line_project" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">project_id</field>
+    </record>
+    <record id="export_budget_line_lob" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">lob_id</field>
+    </record>
+    <record id="export_budget_line_amount_currency" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">amount_currency</field>
+    </record>
+    <record id="export_budget_line_currency" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">currency_id</field>
+    </record>
+    <record id="export_budget_line_rate" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">rate</field>
+    </record>
+    <record id="export_budget_line_amount" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">amount</field>
+    </record>
+    <record id="export_budget_line_company" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">company_id</field>
+    </record>
+    <record id="export_budget_line_name" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">name</field>
+    </record>
+    <record id="export_budget_line_ie" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">ie</field>
+    </record>
+    <record id="export_budget_line_source" model="ir.exports.line">
+        <field name="export_id" ref="export_budget_lines_august_2026"/>
+        <field name="name">source</field>
+    </record>
+</odoo>

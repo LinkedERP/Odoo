@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_root" name="Forecasting" sequence="55"
+              groups="linked_forecast.group_forecast_director"
+              web_icon="linked_forecast,static/description/icon.png"/>
+
+    <menuitem id="menu_my" name="My Forecast" parent="menu_root" sequence="10"/>
+    <menuitem id="menu_my_review" name="Review" parent="menu_my" action="action_my_review" sequence="10"/>
+    <menuitem id="menu_my_items" name="Items" parent="menu_my" action="action_my_items" sequence="20"/>
+    <menuitem id="menu_my_expense_items" name="Expense Lines" parent="menu_my" action="action_my_expense_items" sequence="30"/>
+    <menuitem id="menu_my_entries" name="Income without a Sales Order" parent="menu_my" action="action_entries" sequence="40"/>
+    <menuitem id="menu_my_submitted" name="Submitted Forecasts" parent="menu_my" action="action_my_submission_lines" sequence="50"/>
+    <menuitem id="menu_my_history" name="Earlier Reviews" parent="menu_my" action="action_my_reviews_history" sequence="60"/>
+
+    <menuitem id="menu_overview" name="Overview" parent="menu_root" sequence="20"
+              groups="linked_forecast.group_forecast_md"/>
+    <menuitem id="menu_review_status" name="Review Status" parent="menu_overview" action="action_review_status" sequence="10"/>
+    <menuitem id="menu_all_items" name="All Items" parent="menu_overview" action="action_all_items" sequence="15"/>
+    <menuitem id="menu_forecast_analysis" name="Forecast Analysis" parent="menu_overview" action="action_forecast_analysis" sequence="20"/>
+    <menuitem id="menu_exceptions" name="Exceptions" parent="menu_overview" sequence="30"/>
+    <menuitem id="menu_exception_orders" name="Records without a Forecast Director" parent="menu_exceptions" action="action_order_exceptions" sequence="10"/>
+    <menuitem id="menu_exception_accounts" name="Accounts to Be Set Up" parent="menu_exceptions" action="action_account_to_setup" sequence="20"/>
+    <menuitem id="menu_exception_errors" name="Failed Checks and Job Errors" parent="menu_exceptions" action="action_job_errors" sequence="30"/>
+
+    <menuitem id="menu_budgets" name="Budgets" parent="menu_root" sequence="30"
+              groups="linked_forecast.group_forecast_md"/>
+    <menuitem id="menu_budget_generate" name="Generate Budget" parent="menu_budgets" action="action_generate_budget" sequence="10"/>
+    <menuitem id="menu_budget_versions" name="Budget Versions" parent="menu_budgets" action="action_budgets" sequence="20"/>
+    <menuitem id="menu_budget_lines" name="Budget Lines" parent="menu_budgets" action="action_budget_lines" sequence="30"/>
+
+    <menuitem id="menu_config" name="Configuration" parent="menu_root" sequence="90"
+              groups="linked_forecast.group_forecast_md"/>
+    <menuitem id="menu_config_settings" name="Settings" parent="menu_config" action="action_settings" sequence="10"/>
+    <menuitem id="menu_config_accounts" name="Accounts" parent="menu_config" action="action_account_setup" sequence="20"/>
+    <menuitem id="menu_config_expenses" name="Expense Lines and Assignments" parent="menu_config" action="action_expenses" sequence="30"/>
+    <menuitem id="menu_config_reasons" name="Reasons" parent="menu_config" action="action_reasons" sequence="40"/>
+    <menuitem id="menu_config_import" name="First Import of Expense Patterns" parent="menu_config" action="action_import_patterns" sequence="50"/>
+    <menuitem id="menu_config_cycles" name="Review Cycles" parent="menu_config" action="action_cycles" sequence="60"/>
+    <menuitem id="menu_config_events" name="Audit Events" parent="menu_config" action="action_events" sequence="70"/>
+</odoo>
