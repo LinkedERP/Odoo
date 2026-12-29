@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_setup_list" model="ir.ui.view">
+        <field name="name">linked.forecast.account.list</field>
+        <field name="model">linked.forecast.account</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" decoration-warning="not is_reviewed">
+                <field name="company_id" groups="base.group_multi_company" readonly="id"/>
+                <field name="account_id" readonly="id" options="{'no_create': True}"/>
+                <field name="account_type" optional="show"/>
+                <field name="in_scope"/>
+                <field name="level"/>
+                <field name="restricted"/>
+                <field name="owner_id" options="{'no_create': True}"/>
+                <field name="is_resale_income" optional="show"/>
+                <field name="is_reviewed"/>
+                <field name="line_count" string="Lines"/>
+                <button name="action_open_lines" type="object" string="Lines" icon="fa-list"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_account_setup_search" model="ir.ui.view">
+        <field name="name">linked.forecast.account.search</field>
+        <field name="model">linked.forecast.account</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="account_id"/>
+                <field name="owner_id"/>
+                <filter name="to_setup" string="To Be Set Up" domain="[('is_reviewed', '=', False)]"/>
+                <filter name="in_scope" string="In Scope" domain="[('in_scope', '=', True)]"/>
+                <filter name="restricted" string="Restricted" domain="[('restricted', '=', True)]"/>
+                <group>
+                    <filter name="group_owner" string="Assigned Director" context="{'group_by': 'owner_id'}"/>
+                    <filter name="group_level" string="Level" context="{'group_by': 'level'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_account_setup" model="ir.actions.act_window">
+        <field name="name">Forecast Accounts</field>
+        <field name="res_model">linked.forecast.account</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="action_account_to_setup" model="ir.actions.act_window">
+        <field name="name">Accounts to Be Set Up</field>
+        <field name="res_model">linked.forecast.account</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('is_reviewed', '=', False)]</field>
+    </record>
+</odoo>

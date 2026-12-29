@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_forecasting" model="ir.module.category">
+        <field name="name">Forecasting</field>
+        <field name="sequence">25</field>
+    </record>
+
+    <record id="res_groups_privilege_forecasting" model="res.groups.privilege">
+        <field name="name">Forecasting</field>
+        <field name="sequence">1</field>
+        <field name="category_id" ref="module_category_forecasting"/>
+    </record>
+
+    <record id="group_forecast_director" model="res.groups">
+        <field name="name">Forecast Director</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_forecasting"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('sales_team.group_sale_salesman'))]"/>
+        <field name="comment">Reviews own quotes and orders, own entries and assigned expense lines.</field>
+    </record>
+
+    <record id="group_forecast_md" model="res.groups">
+        <field name="name">Forecast Managing Director</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_forecasting"/>
+        <!-- All sales documents: needed to list records without a forecast director (ACC-06)
+             and to confirm, cancel or extend a quote on a director's behalf (ACC-04). -->
+        <field name="implied_ids" eval="[(4, ref('group_forecast_director')), (4, ref('sales_team.group_sale_salesman_all_leads'))]"/>
+        <field name="comment">Sees all forecasts of the permitted companies, acts on behalf of directors, sets up expenses and generates budgets.</field>
+    </record>
+</odoo>
