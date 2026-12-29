@@ -4,7 +4,6 @@ Everything that depends on the structure of Enterprise is in this file. If
 design check DC-11 finds other field names, another date convention or
 another sign, only this file changes.
 """
-from odoo import _
 from odoo.exceptions import UserError
 
 BUDGET_MODEL = 'account.report.budget'
@@ -29,13 +28,13 @@ def check_structure(env):
     problems = []
     for model, names in ((BUDGET_MODEL, BUDGET_FIELDS), (ITEM_MODEL, ITEM_FIELDS)):
         if model not in env:
-            problems.append(_('Model %s does not exist.', model))
+            problems.append(env._('Model %s does not exist.', model))
             continue
         for name in names.values():
             if name not in env[model]._fields:
-                problems.append(_('Field %(field)s does not exist on %(model)s.', field=name, model=model))
+                problems.append(env._('Field %(field)s does not exist on %(model)s.', field=name, model=model))
     if problems:
-        raise UserError(_(
+        raise UserError(env._(
             'The Financial Budget of this Odoo version differs from the structure the Forecasting app '
             'expects. Nothing was created.') + '\n' + '\n'.join(problems))
 
