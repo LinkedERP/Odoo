@@ -5,6 +5,7 @@ every order line, open milestones without a date, and companies whose
 financial years end in February, March and December.
 """
 from datetime import date
+from unittest.mock import patch
 
 from freezegun import freeze_time
 
@@ -197,3 +198,25 @@ class TestMarchYearEnd(YearEndCommon):
         self.assertEqual(budget.name, 'FY27.12')
         self.assertEqual(self.income(budget), {DEC: -20000.0, JAN: -20000.0, FEB: -20000.0, MAR: -20000.0})
         self.assertFalse(budget.line_ids.filtered(lambda l: l.date > year[1]))
+
+
+@tagged('post_install', '-at_install')
+@freeze_time('2026-12-03 08:00:00')
+class TestEnterpriseBuild(FindingsCommon):
+    """Found by the first build on Odoo Enterprise (Odoo.sh, 29 December 2026)."""
+
+    def test_financial_year_without_accounting_rights(self):
+        """Enterprise keeps financial years in records that a forecast user may not read."""
+        Company = type(self.env['res.company'])
+        original = Company.compute_fiscalyear_dates
+        elevated = []
+
+        def spy(company, day):
+            elevated.append(company.env.su)
+            return original(company, day)
+
+        with patch.object(Company, 'compute_fiscalyear_dates', spy):
+            for user in (self.director_a, self.md):
+                year = self.company.with_user(user)._lf_fiscal_year(date(2026, 12, 3))
+                self.assertEqual(year, (date(2026, 3, 1), date(2027, 2, 28)))
+        self.assertEqual(elevated, [True, True])

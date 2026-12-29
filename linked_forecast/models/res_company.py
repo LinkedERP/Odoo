@@ -95,7 +95,10 @@ class ResCompany(models.Model):
 
     def _lf_fiscal_year(self, day):
         self.ensure_one()
-        dates = self.compute_fiscalyear_dates(day)
+        # Odoo Enterprise reads the financial year from records (account.fiscal.year)
+        # that only accounting users may access. A director without accounting
+        # rights needs the dates as well, so they are read with elevated rights.
+        dates = self.sudo().compute_fiscalyear_dates(day)
         return dates['date_from'], dates['date_to']
 
     def _lf_expense_horizon(self, month):
