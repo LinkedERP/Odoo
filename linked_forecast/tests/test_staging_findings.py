@@ -9,6 +9,8 @@ from unittest.mock import patch
 
 from freezegun import freeze_time
 
+from odoo import Command
+from odoo.exceptions import AccessError
 from odoo.tests import tagged
 
 from ..services import order_figures
@@ -220,3 +222,81 @@ class TestEnterpriseBuild(FindingsCommon):
                 year = self.company.with_user(user)._lf_fiscal_year(date(2026, 12, 3))
                 self.assertEqual(year, (date(2026, 3, 1), date(2027, 2, 28)))
         self.assertEqual(elevated, [True, True])
+
+
+@tagged('post_install', '-at_install')
+@freeze_time('2026-12-03 08:00:00')
+class TestSeveralCompanies(FindingsCommon):
+    """All three companies are in scope (system owner, 29 December 2026).
+
+    One run of the scheduled job serves companies with different financial
+    year ends; a director sees a review for each company the director works in.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.other_data = cls.setup_other_company(name='Year end December (test)')
+        cls.other = cls.other_data['company']
+        cls.other.write({
+            'fiscalyear_last_month': '12', 'fiscalyear_last_day': 31,
+            'lf_enabled': True, 'lf_completed_field_id': cls.company.lf_completed_field_id.id,
+            'lf_lob_plan_id': cls.plan.id, 'lf_default_lob_id': cls.lob_general.id,
+            'lf_default_md_id': cls.md.id, 'lf_average_months': 3,
+        })
+        # Director A and the Managing Director work in both companies; director B in the first only.
+        (cls.director_a | cls.md).write({'company_ids': [Command.link(cls.other.id)]})
+        cls.env.user.write({'company_ids': [Command.link(cls.other.id)]})
+        cls.order = cls.make_order([(cls.product_fixed, 1, 50000.0)])
+        cls.order_b = cls.make_order([(cls.product_fixed, 1, 30000.0)], user=cls.director_b)
+        cls.other_order = cls.env['sale.order'].with_company(cls.other).create({
+            'partner_id': cls.customer.id, 'user_id': cls.director_a.id, 'company_id': cls.other.id,
+            'order_line': [Command.create({
+                'product_id': cls.product_fixed.id, 'product_uom_qty': 1, 'price_unit': 70000.0,
+                'tax_ids': False, 'analytic_distribution': {str(cls.lob_ps.id): 100},
+            })],
+        })
+        cls.other_order.action_confirm()
+
+    def test_one_job_run_serves_every_company(self):
+        self.Cycle.sudo()._cron_run()
+        self.assertFalse(self.env['linked.forecast.event'].sudo().search([('action', '=', 'job_error')]).mapped('note'))
+        cycles = self.Cycle.sudo().search([('company_id', 'in', (self.company | self.other).ids)])
+        self.assertEqual(len(cycles), 2)
+        first = cycles.filtered(lambda c: c.company_id == self.company)
+        second = cycles - first
+        # Each company forecasts to the end of its own financial year.
+        self.assertEqual(self.company._lf_fiscal_year(DEC)[1], date(2027, 2, 28))
+        self.assertEqual(self.other._lf_fiscal_year(DEC)[1], date(2026, 12, 31))
+        # A review holds the orders of its own company only.
+        self.assertEqual(self.review_of(first, self.director_a).item_ids.order_id, self.order)
+        self.assertEqual(self.review_of(second, self.director_a).item_ids.order_id, self.other_order)
+        self.assertEqual(self.review_of(first, self.director_b).item_ids.order_id, self.order_b)
+        self.assertFalse(self.review_of(second, self.director_b))
+        other_item = self.review_of(second, self.director_a).item_ids
+        self.assertEqual((other_item.company_id, other_item.order_value), (self.other, 70000.0))
+
+    def test_a_director_sees_own_companies_only(self):
+        self.Cycle.sudo()._cron_run()
+        both = (self.company | self.other).ids
+        seen_by_b = self.Item.with_user(self.director_b).search([])
+        self.assertEqual((seen_by_b.company_id, seen_by_b.order_id), (self.company, self.order_b))
+        other_item = self.Item.sudo().search([('order_id', '=', self.other_order.id)])
+        with self.assertRaises(AccessError):
+            other_item.with_user(self.director_b).read(['order_value'])
+        seen_by_a = self.Item.with_user(self.director_a).with_context(allowed_company_ids=both).search([])
+        self.assertEqual(seen_by_a.order_id, self.order | self.other_order)
+        # The Managing Director sees every review of both companies.
+        seen_by_md = self.Item.with_user(self.md).with_context(allowed_company_ids=both).search(
+            [('order_id', '!=', False)])
+        self.assertEqual(seen_by_md.order_id, self.order | self.order_b | self.other_order)
+
+    def test_forecast_in_the_second_company(self):
+        """The company with the December year end has December as its only month left."""
+        self.Cycle.sudo()._cron_run()
+        second = self.Cycle.sudo().search([('company_id', '=', self.other.id)])
+        item = self.review_of(second, self.director_a).item_ids.with_company(self.other)
+        self.set_amounts(item, {DEC: 70000.0})
+        item.with_user(self.director_a).write({'order_response': 'forecast', 'assumption': 'Invoice on delivery'})
+        self.assertTrue(item.done, item.issues)
+        self.assertEqual(item.total_forecast, 70000.0)
