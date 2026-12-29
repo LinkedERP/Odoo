@@ -45,7 +45,7 @@ class TestFirstImport(ForecastCommon):
                 15000.0 if month == DEC else 1500.0, lob='ARR')
             row(month, '400000 Product Sales', self.customer.name, -90000.0, ie='I')
         for month in (date(2026, 8, 1), date(2026, 11, 1), FEB):
-            row(month, '600920 Software subscriptions (test)', self.vendor_a.name, 8450.0, reference='Quarterly')
+            row(month, '600920 Software subscriptions (test)', self.vendor_a.name, 8400.0, reference='Quarterly')
         row(date(2026, 7, 1), '600910 Bank charges (test)', None, 999.0)  # an actual: before the first month
         row(JAN, '600920 Software subscriptions (test)', 'Vendor Nobody Knows', 100.0)
         row(JAN, '999999 No such account', None, 100.0)
@@ -86,7 +86,7 @@ class TestFirstImport(ForecastCommon):
                          ('fixed', 1500.0, self.lob_ps, 'account'))
         quarterly = lines.filtered(lambda l: l.partner_id == self.vendor_a)
         self.assertEqual((quarterly.pattern, quarterly.amount, quarterly.interval_months, quarterly.start_month),
-                         ('periodic', 8450.0, 3, date(2026, 8, 1)))
+                         ('periodic', 8400.0, 3, date(2026, 8, 1)))
         self.assertEqual(quarterly.level, 'vendor', 'An account with vendors in the workbook is forecast by vendor.')
         monthly = lines.filtered(lambda l: l.partner_id == self.vendor_b)
         self.assertEqual((monthly.pattern, monthly.amount, monthly.lob_id), ('fixed', 1500.0, self.lob_arr))
@@ -96,7 +96,7 @@ class TestFirstImport(ForecastCommon):
         review = self.review_of(cycle, self.md)
         items = {item.expense_id: item for item in review.item_ids}
         self.assertEqual(set(items), set(lines))
-        self.assertEqual({a.month: a.amount for a in items[quarterly].amount_ids}, {DEC: 0.0, JAN: 0.0, FEB: 8450.0})
+        self.assertEqual({a.month: a.amount for a in items[quarterly].amount_ids}, {DEC: 0.0, JAN: 0.0, FEB: 8400.0})
         self.assertEqual({a.month: a.amount for a in items[monthly].amount_ids},
                          {DEC: 15000.0, JAN: 1500.0, FEB: 1500.0})
         self.assertIn('Imported line', items[bank].issues)

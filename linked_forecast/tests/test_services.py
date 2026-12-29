@@ -11,11 +11,11 @@ class TestServices(BaseCase):
     """Pure calculations: patterns (7.2, 7.3) and the split by account and LOB (6.6)."""
 
     def test_average_bank_charges_example(self):
-        """Technical Design 7.2: 30,977.31, and 3,504.31 with the once-off part excluded."""
-        actuals = [(3358.82, False, 0.0), (2626.44, False, 0.0), (86946.67, False, 0.0)]
-        self.assertAlmostEqual(patterns.average(actuals), 30977.31, places=2)
-        actuals[2] = (86946.67, False, 82419.00)
-        self.assertAlmostEqual(patterns.average(actuals), 3504.31, places=2)
+        """Technical Design 7.2: the average of three months, and with the once-off part excluded."""
+        actuals = [(3000.00, False, 0.0), (2400.00, False, 0.0), (87600.00, False, 0.0)]
+        self.assertAlmostEqual(patterns.average(actuals), 31000.00, places=2)
+        actuals[2] = (87600.00, False, 81000.00)
+        self.assertAlmostEqual(patterns.average(actuals), 4000.00, places=2)
 
     def test_average_br11(self):
         """BR-11: 3 000, nil and 6 000 give 3 000; with the third month excluded 1 500."""
@@ -27,7 +27,7 @@ class TestServices(BaseCase):
         dec, jan, feb = date(2026, 12, 1), date(2027, 1, 1), date(2027, 2, 1)
         amount = patterns.pattern_amount
         self.assertEqual(amount('average', dec, average_amount=120.5), 120.5)
-        self.assertEqual(amount('fixed', jan, amount=25075), 25075)
+        self.assertEqual(amount('fixed', jan, amount=25100), 25100)
         self.assertEqual(amount('qty_rate', jan, quantity=15, rate=34.55), 15 * 34.55)
         self.assertEqual(amount('nil', jan, amount=99), 0.0)
         # ES-03: one user added each month at 25.
@@ -37,7 +37,7 @@ class TestServices(BaseCase):
         # ES-02: quarterly in August, November, February.
         aug = date(2026, 8, 1)
         hits = [m for m in month_range(aug, date(2027, 2, 1))
-                if amount('periodic', m, amount=8450, start_month=aug, interval_months=3)]
+                if amount('periodic', m, amount=8400, start_month=aug, interval_months=3)]
         self.assertEqual(hits, [aug, date(2026, 11, 1), feb])
         # ES-04: annual, January; EXP-20: once in the same month of the next year.
         annual = [m for m in month_range(jan, date(2028, 2, 1))
@@ -51,7 +51,7 @@ class TestServices(BaseCase):
         months = month_range(date(2026, 8, 1), date(2027, 2, 1))
         fixed = patterns.propose_pattern(dict.fromkeys(months, 11000.0))
         self.assertEqual(fixed, {'pattern': 'fixed', 'amount': 11000.0})
-        quarterly = patterns.propose_pattern({m: (8450.0 if months_between(months[0], m) % 3 == 0 else 0.0) for m in months})
+        quarterly = patterns.propose_pattern({m: (8400.0 if months_between(months[0], m) % 3 == 0 else 0.0) for m in months})
         self.assertEqual(quarterly['pattern'], 'periodic')
         self.assertEqual(quarterly['interval_months'], 3)
         once = patterns.propose_pattern({m: (75000.0 if m == months[1] else 0.0) for m in months})

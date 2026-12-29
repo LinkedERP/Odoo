@@ -22,10 +22,10 @@ class TestExpenses(ForecastCommon):
         cls.software = cls.expense_account.copy({'name': 'Software subscriptions (test)', 'code': '600920'})
         cls.Setup = cls.env['linked.forecast.account']
         cls.Expense = cls.env['linked.forecast.expense']
-        # Design example of Technical Design 7.2.
-        cls.post_expense(cls.bank, 3358.82, '2026-09-15', lob=cls.lob_ps)
-        cls.post_expense(cls.bank, 2626.44, '2026-10-15', lob=cls.lob_ps)
-        cls.post_expense(cls.bank, 86946.67, '2026-11-15', lob=cls.lob_ps)
+        # Three months of bank charges; the third holds a once-off amount.
+        cls.post_expense(cls.bank, 3000.00, '2026-09-15', lob=cls.lob_ps)
+        cls.post_expense(cls.bank, 2400.00, '2026-10-15', lob=cls.lob_ps)
+        cls.post_expense(cls.bank, 87600.00, '2026-11-15', lob=cls.lob_ps)
 
     def line_of(self, account, partner=None):
         return self.Expense.search([('account_id', '=', account.id), ('partner_id', '=', partner.id if partner else False),
@@ -50,26 +50,26 @@ class TestExpenses(ForecastCommon):
         self.assertFalse(income_setup, 'Income accounts without postings are not listed.')
 
     def test_average_and_exclusion(self):
-        """BR-11 design example: 30 977.31; with 82 419.00 excluded, 3 504.31."""
+        """BR-11: the average of three months is 31 000.00; with 81 000.00 excluded, 4 000.00."""
         cycle = self.run_cycle()
         line = self.line_of(self.bank)
         item = self.item_of(cycle, self.md, line)
-        self.assertEqual(line.average, 30977.31)
-        self.assertEqual(self.amounts(item), {DEC: 30977.31, JAN: 30977.31, FEB: 30977.31})
+        self.assertEqual(line.average, 31000.00)
+        self.assertEqual(self.amounts(item), {DEC: 31000.00, JAN: 31000.00, FEB: 31000.00})
         november = line.recent_actual_ids.filtered(lambda a: a.month == date(2026, 11, 1))
-        self.assertEqual(november.amount, 86946.67)
+        self.assertEqual(november.amount, 87600.00)
         with self.assertRaises(UserError):
-            november.with_user(self.md).write({'excluded_amount': 82419.00})
-        november.with_user(self.md).write({'excluded_amount': 82419.00, 'exclusion_reason': 'Once-off guarantee fee'})
-        self.assertEqual(line.average, 3504.31)
-        self.assertEqual(self.amounts(item), {DEC: 3504.31, JAN: 3504.31, FEB: 3504.31})
+            november.with_user(self.md).write({'excluded_amount': 81000.00})
+        november.with_user(self.md).write({'excluded_amount': 81000.00, 'exclusion_reason': 'Once-off fee'})
+        self.assertEqual(line.average, 4000.00)
+        self.assertEqual(self.amounts(item), {DEC: 4000.00, JAN: 4000.00, FEB: 4000.00})
         with self.assertRaises(AccessError):
             november.with_user(self.md).write({'amount': 1.0})
         event = self.env['linked.forecast.event'].search([('action', '=', 'actual_exclusion')])
         self.assertEqual(len(event), 1)
         # A whole month excluded: the average is taken over the two remaining months.
         november.with_user(self.md).write({'exclude_month': True, 'excluded_amount': 0.0})
-        self.assertEqual(line.average, round((3358.82 + 2626.44) / 2, 2))
+        self.assertEqual(line.average, round((3000.00 + 2400.00) / 2, 2))
 
     def test_month_without_postings_counts_as_nil(self):
         self.post_expense(self.software, 3000.0, '2026-09-10')
@@ -86,9 +86,9 @@ class TestExpenses(ForecastCommon):
         item.action_expense_accept()
         self.assertTrue(item.done, item.issues)
         with self.assertRaises(UserError):
-            item.write({'exp_pattern': 'fixed', 'exp_amount': 25075.0})
-        item.write({'exp_pattern': 'fixed', 'exp_amount': 25075.0, 'exp_assumption': 'New fee schedule from the bank'})
-        self.assertEqual(self.amounts(item), {DEC: 25075.0, JAN: 25075.0, FEB: 25075.0})
+            item.write({'exp_pattern': 'fixed', 'exp_amount': 25100.0})
+        item.write({'exp_pattern': 'fixed', 'exp_amount': 25100.0, 'exp_assumption': 'New fee schedule from the bank'})
+        self.assertEqual(self.amounts(item), {DEC: 25100.0, JAN: 25100.0, FEB: 25100.0})
         self.assertEqual(item.expense_response, 'amend', 'A change after acceptance becomes an amendment.')
         self.assertTrue(item.done, item.issues)
         events = self.env['linked.forecast.event'].search(
@@ -106,9 +106,9 @@ class TestExpenses(ForecastCommon):
         item.write({'exp_pattern': 'growing', 'exp_quantity': 21, 'exp_quantity_step': 1, 'exp_rate': 25.0,
                     'exp_start_month': '2026-12-15'})
         self.assertEqual(self.amounts(item), {DEC: 525.0, JAN: 550.0, FEB: 575.0})
-        item.write({'exp_pattern': 'periodic', 'exp_amount': 8450.0, 'exp_start_month': '2026-08-01',
+        item.write({'exp_pattern': 'periodic', 'exp_amount': 8400.0, 'exp_start_month': '2026-08-01',
                     'exp_interval_months': 3})
-        self.assertEqual(self.amounts(item), {DEC: 0.0, JAN: 0.0, FEB: 8450.0})
+        self.assertEqual(self.amounts(item), {DEC: 0.0, JAN: 0.0, FEB: 8400.0})
         item.write({'exp_pattern': 'once', 'exp_amount': 75000.0, 'exp_start_month': '2027-01-01'})
         self.assertEqual(self.amounts(item), {DEC: 0.0, JAN: 75000.0, FEB: 0.0})
         item.write({'expense_response': 'nil'})

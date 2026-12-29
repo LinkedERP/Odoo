@@ -17,7 +17,7 @@ class TestRecurring(ForecastCommon):
 
     def recurring_order(self):
         self.product_fixed_arr.recurring_invoice = True
-        order = self.make_order([(self.product_fixed_arr, 1, 1788.0, self.lob_arr)], confirm=False)
+        order = self.make_order([(self.product_fixed_arr, 1, 1800.0, self.lob_arr)], confirm=False)
         if 'plan_id' in order._fields:
             # Odoo Subscriptions refuses a recurring item on an order without a recurring plan.
             Plan = self.env['sale.subscription.plan']
@@ -26,9 +26,9 @@ class TestRecurring(ForecastCommon):
                                             'name': 'Monthly (test)', 'billing_period_value': 1,
                                             'billing_period_unit': 'month'})
             # Choosing a plan makes Odoo Subscriptions price the line again from the price list.
-            order.order_line.price_unit = 1788.0
+            order.order_line.price_unit = 1800.0
         order.action_confirm()
-        self.assertEqual(order.amount_untaxed, 1788.0)
+        self.assertEqual(order.amount_untaxed, 1800.0)
         return order
 
     def monthly_invoice(self, order, day):
@@ -57,15 +57,15 @@ class TestRecurring(ForecastCommon):
         cycle = self.run_cycle()
         item = self.item_of(cycle, self.director_a, order)
         self.assertTrue(item.is_overbilled)
-        self.assertEqual(item.remaining, -1788.0)
-        self.set_amounts(item, {DEC: 1788.0, JAN: 1788.0, FEB: 1788.0})
+        self.assertEqual(item.remaining, -1800.0)
+        self.set_amounts(item, {DEC: 1800.0, JAN: 1800.0, FEB: 1800.0})
         item.with_user(self.director_a).write({'order_response': 'forecast', 'assumption': 'Monthly SLA fee'})
         self.assertFalse(item.done)
         self.assertIn('Overbilled', item.issues)
         item.with_user(self.director_a).write({
             'overbilled_response': 'keep_open', 'overbilled_reason': 'Subscription in progress'})
         self.assertTrue(item.done, item.issues)
-        self.assertEqual(item.total_forecast, 5364.0)
+        self.assertEqual(item.total_forecast, 5400.0)
 
     def test_recurring_item_may_exceed_remaining(self):
         order = self.recurring_order()
@@ -74,10 +74,10 @@ class TestRecurring(ForecastCommon):
         item = self.item_of(cycle, self.director_a, order)
         self.assertEqual(item.engagement_types, 'Recurring/SLA')
         self.assertTrue(item.allows_excess)
-        self.set_amounts(item, {DEC: 1788.0, JAN: 1788.0, FEB: 1788.0})
+        self.set_amounts(item, {DEC: 1800.0, JAN: 1800.0, FEB: 1800.0})
         item.with_user(self.director_a).write({'order_response': 'forecast', 'assumption': 'Monthly SLA fee'})
         self.assertTrue(item.done, item.issues)
-        self.assertEqual(item.total_forecast, 5364.0)
+        self.assertEqual(item.total_forecast, 5400.0)
 
     def test_other_items_are_unchanged(self):
         order = self.make_order([(self.product_fixed, 1, 100.0), (self.product_manual, 1, 100.0)], confirm=False)
