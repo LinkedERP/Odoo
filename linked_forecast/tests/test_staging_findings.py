@@ -300,3 +300,32 @@ class TestSeveralCompanies(FindingsCommon):
         item.with_user(self.director_a).write({'order_response': 'forecast', 'assumption': 'Invoice on delivery'})
         self.assertTrue(item.done, item.issues)
         self.assertEqual(item.total_forecast, 70000.0)
+
+    def test_company_without_a_workbook_starts_from_the_average(self):
+        """No first import for this company (system owner, 29 December 2026).
+
+        Its expense lines are proposed from the average of posted actuals, to
+        the end of its own financial year.
+        """
+        data = self.other_data
+        account = data['default_account_expense']
+        for amount, day in ((3000.0, '2026-09-15'), (6000.0, '2026-10-15'), (9000.0, '2026-11-15')):
+            self.env['account.move'].with_company(self.other).create({
+                'move_type': 'entry', 'date': day, 'journal_id': data['default_journal_misc'].id,
+                'line_ids': [
+                    Command.create({'account_id': account.id, 'debit': amount}),
+                    Command.create({'account_id': data['default_account_payable'].id, 'credit': amount}),
+                ],
+            }).action_post()
+        self.Cycle.sudo()._cron_run()
+        second = self.Cycle.sudo().search([('company_id', '=', self.other.id)])
+        self.assertFalse(self.other.lf_import_done)
+        line = self.env['linked.forecast.expense'].sudo().search(
+            [('company_id', '=', self.other.id), ('account_id', '=', account.id)])
+        self.assertEqual((len(line), line.pattern, line.average), (1, 'average', 6000.0))
+        self.assertEqual(line.owner_id, self.md)
+        item = self.item_of(second, self.md, line)
+        self.assertEqual({a.month: a.amount for a in item.amount_ids}, {DEC: 6000.0})
+        # The first company is not affected: it holds no line on that account.
+        self.assertFalse(self.env['linked.forecast.expense'].sudo().search(
+            [('company_id', '=', self.company.id), ('account_id', '=', account.id)]))
