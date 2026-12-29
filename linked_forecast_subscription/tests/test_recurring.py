@@ -16,7 +16,15 @@ class TestRecurring(ForecastCommon):
 
     def test_recurring_item_may_exceed_remaining(self):
         self.product_fixed_arr.recurring_invoice = True
-        order = self.make_order([(self.product_fixed_arr, 1, 1788.0, self.lob_arr)])
+        order = self.make_order([(self.product_fixed_arr, 1, 1788.0, self.lob_arr)], confirm=False)
+        if 'plan_id' in order._fields:
+            # Odoo Subscriptions refuses a recurring item on an order without a recurring plan.
+            Plan = self.env['sale.subscription.plan']
+            order.plan_id = Plan.search([('billing_period_unit', '=', 'month'), ('billing_period_value', '=', 1)],
+                                        limit=1) or Plan.create({
+                                            'name': 'Monthly (test)', 'billing_period_value': 1,
+                                            'billing_period_unit': 'month'})
+        order.action_confirm()
         self.assertEqual(order.order_line._lf_engagement_type(), 'recurring')
         cycle = self.run_cycle()
         item = self.item_of(cycle, self.director_a, order)
