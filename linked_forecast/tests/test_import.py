@@ -161,7 +161,14 @@ class TestFirstImport(ForecastCommon):
     def test_layout_of_the_real_workbook(self):
         """EXP-21: headings with the prefix Items/, actual rows with a journal, and a choice of sheet."""
         self.run_cycle()
-        wizard = self.wizard(file=self.real_layout())
+        # The workbook holds two versions. The import runs once, so the sheet is never guessed.
+        with self.assertRaises(UserError) as refused:
+            self.wizard(file=self.real_layout()).action_import()
+        self.assertIn('Sheet1, FY27.05 Source', str(refused.exception))
+        with self.assertRaises(UserError):
+            self.wizard(file=self.real_layout(), test_run=False).action_import()
+        self.assertFalse(self.company.lf_import_done)
+        wizard = self.wizard(file=self.real_layout(), sheet_name='Sheet1')
         wizard.action_import()
         self.assertIn('Sheet read: Sheet1', wizard.result)
         self.assertIn('Forecast months read: Dec 2026, Jan 2027, Feb 2027', wizard.result)
@@ -176,7 +183,7 @@ class TestFirstImport(ForecastCommon):
         self.assertIn('Forecast months read: Aug 2026, Sep 2026', older.result)
         self.assertIn('Expense lines prepared: 1', older.result)
 
-        self.wizard(file=self.real_layout(), test_run=False).action_import()
+        self.wizard(file=self.real_layout(), sheet_name='Sheet1', test_run=False).action_import()
         lines = self.Expense.search([('company_id', '=', self.company.id)])
         bank = lines.filtered(lambda l: l.account_id == self.bank)
         self.assertEqual((bank.pattern, bank.amount), ('fixed', 1500.0), 'Actual rows are not read as forecast.')

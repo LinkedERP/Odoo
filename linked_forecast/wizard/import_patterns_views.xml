@@ -18,7 +18,7 @@
                     <field name="company_id" options="{'no_create': True}"/>
                     <field name="file" filename="filename"/>
                     <field name="filename" invisible="1"/>
-                    <field name="sheet_name" placeholder="First sheet with the column headings"/>
+                    <field name="sheet_name" placeholder="Required if the workbook holds more than one version"/>
                     <field name="first_month"/>
                     <field name="test_run"/>
                 </group>

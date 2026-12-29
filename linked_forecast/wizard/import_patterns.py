@@ -40,7 +40,8 @@ class LinkedForecastImportPatterns(models.TransientModel):
     filename = fields.Char()
     sheet_name = fields.Char(
         string='Sheet',
-        help='Name of the sheet to read. Leave empty to read the first sheet that has the column headings.')
+        help='Name of the sheet to read, for example the sheet of the August 2026 version. It may be left empty '
+             'only if one sheet of the workbook has the column headings.')
     first_month = fields.Date(
         string='First Forecast Month', required=True, default=lambda self: date(2026, 8, 1),
         help='Rows before this month are ignored. From this month on, only forecast rows are read: rows '
@@ -62,25 +63,30 @@ class LinkedForecastImportPatterns(models.TransientModel):
         if not sheets:
             raise UserError(_('The workbook has no sheet named %(name)s. Sheets: %(sheets)s',
                               name=self.sheet_name, sheets=', '.join(book.sheetnames)))
+        candidates = []
         for sheet in sheets:
-            columns = None
-            for row in sheet.iter_rows(values_only=True):
+            for number, row in enumerate(sheet.iter_rows(values_only=True), start=1):
                 cells = [str(c).strip().lower() if c is not None else '' for c in row]
-                if columns is None:
-                    found = {}
-                    for key, names in HEADINGS.items():
-                        for index, cell in enumerate(cells):
-                            if cell in names and index not in found.values():
-                                found[key] = index
-                                break
-                    if {'date', 'account', 'amount'} <= set(found):
-                        columns = found
-                        yield sheet.title, set(found)
-                    continue
-                yield {key: row[index] if index < len(row) else None for key, index in columns.items()}
-            if columns:
-                return
-        raise UserError(_('No sheet has the column headings Date (or Items/Date), Account and Amount.'))
+                found = {}
+                for key, names in HEADINGS.items():
+                    for index, cell in enumerate(cells):
+                        if cell in names and index not in found.values():
+                            found[key] = index
+                            break
+                if {'date', 'account', 'amount'} <= set(found):
+                    candidates.append((sheet, found, number))
+                    break
+        if not candidates:
+            raise UserError(_('No sheet has the column headings Date (or Items/Date), Account and Amount.'))
+        if len(candidates) > 1:
+            # The workbook holds more than one version. The import runs once, so the sheet is not guessed.
+            raise UserError(_(
+                'More than one sheet has the column headings: %s. Enter the name of the sheet to read.',
+                ', '.join(sheet.title for sheet, _columns, _number in candidates)))
+        sheet, columns, heading_row = candidates[0]
+        yield sheet.title, set(columns)
+        for row in sheet.iter_rows(min_row=heading_row + 1, values_only=True):
+            yield {key: row[index] if index < len(row) else None for key, index in columns.items()}
 
     @staticmethod
     def _is_forecast_expense(row, columns):
