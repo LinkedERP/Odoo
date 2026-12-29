@@ -101,16 +101,16 @@ class TestExpenses(ForecastCommon):
         cycle = self.run_cycle()
         line = self.line_of(self.bank)
         item = self.item_of(cycle, self.md, line).with_user(self.md)
-        item.write({'exp_pattern': 'qty_rate', 'exp_quantity': 15, 'exp_rate': 34.55, 'exp_assumption': '15 users'})
-        self.assertEqual(self.amounts(item), {DEC: 518.25, JAN: 518.25, FEB: 518.25})
-        item.write({'exp_pattern': 'growing', 'exp_quantity': 21, 'exp_quantity_step': 1, 'exp_rate': 25.0,
+        item.write({'exp_pattern': 'qty_rate', 'exp_quantity': 12, 'exp_rate': 41.50, 'exp_assumption': '12 users'})
+        self.assertEqual(self.amounts(item), {DEC: 498.0, JAN: 498.0, FEB: 498.0})
+        item.write({'exp_pattern': 'growing', 'exp_quantity': 18, 'exp_quantity_step': 2, 'exp_rate': 30.0,
                     'exp_start_month': '2026-12-15'})
-        self.assertEqual(self.amounts(item), {DEC: 525.0, JAN: 550.0, FEB: 575.0})
+        self.assertEqual(self.amounts(item), {DEC: 540.0, JAN: 600.0, FEB: 660.0})
         item.write({'exp_pattern': 'periodic', 'exp_amount': 8400.0, 'exp_start_month': '2026-08-01',
                     'exp_interval_months': 3})
         self.assertEqual(self.amounts(item), {DEC: 0.0, JAN: 0.0, FEB: 8400.0})
-        item.write({'exp_pattern': 'once', 'exp_amount': 75000.0, 'exp_start_month': '2027-01-01'})
-        self.assertEqual(self.amounts(item), {DEC: 0.0, JAN: 75000.0, FEB: 0.0})
+        item.write({'exp_pattern': 'once', 'exp_amount': 60000.0, 'exp_start_month': '2027-01-01'})
+        self.assertEqual(self.amounts(item), {DEC: 0.0, JAN: 60000.0, FEB: 0.0})
         item.write({'expense_response': 'nil'})
         self.assertEqual(line.pattern, 'nil')
         self.assertEqual(self.amounts(item), {DEC: 0.0, JAN: 0.0, FEB: 0.0})

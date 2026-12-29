@@ -28,12 +28,12 @@ class TestServices(BaseCase):
         amount = patterns.pattern_amount
         self.assertEqual(amount('average', dec, average_amount=120.5), 120.5)
         self.assertEqual(amount('fixed', jan, amount=25100), 25100)
-        self.assertEqual(amount('qty_rate', jan, quantity=15, rate=34.55), 15 * 34.55)
+        self.assertEqual(amount('qty_rate', jan, quantity=12, rate=41.50), 12 * 41.50)
         self.assertEqual(amount('nil', jan, amount=99), 0.0)
-        # ES-03: one user added each month at 25.
-        growing = [amount('growing', m, quantity=21, quantity_step=1, rate=25, start_month=dec)
+        # ES-03: users added each month at a rate per user.
+        growing = [amount('growing', m, quantity=18, quantity_step=2, rate=30, start_month=dec)
                    for m in (dec, jan, feb)]
-        self.assertEqual(growing, [525, 550, 575])
+        self.assertEqual(growing, [540, 600, 660])
         # ES-02: quarterly in August, November, February.
         aug = date(2026, 8, 1)
         hits = [m for m in month_range(aug, date(2027, 2, 1))
@@ -43,8 +43,8 @@ class TestServices(BaseCase):
         annual = [m for m in month_range(jan, date(2028, 2, 1))
                   if amount('periodic', m, amount=5000, start_month=jan, interval_months=12)]
         self.assertEqual(annual, [jan, date(2028, 1, 1)])
-        self.assertEqual(amount('once', jan, amount=75000, start_month=jan), 75000)
-        self.assertEqual(amount('once', feb, amount=75000, start_month=jan), 0.0)
+        self.assertEqual(amount('once', jan, amount=60000, start_month=jan), 60000)
+        self.assertEqual(amount('once', feb, amount=60000, start_month=jan), 0.0)
         self.assertEqual(amount('periodic', dec, amount=5000, start_month=jan, interval_months=12), 0.0)
 
     def test_propose_pattern(self):
@@ -54,7 +54,7 @@ class TestServices(BaseCase):
         quarterly = patterns.propose_pattern({m: (8400.0 if months_between(months[0], m) % 3 == 0 else 0.0) for m in months})
         self.assertEqual(quarterly['pattern'], 'periodic')
         self.assertEqual(quarterly['interval_months'], 3)
-        once = patterns.propose_pattern({m: (75000.0 if m == months[1] else 0.0) for m in months})
+        once = patterns.propose_pattern({m: (60000.0 if m == months[1] else 0.0) for m in months})
         self.assertEqual((once['pattern'], once['start_month']), ('once', months[1]))
         self.assertEqual(patterns.propose_pattern(dict.fromkeys(months, 0.0)), {'pattern': 'nil'})
         override = patterns.propose_pattern({m: (15000.0 if m.month == 12 else 1500.0) for m in months})
