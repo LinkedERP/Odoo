@@ -380,8 +380,10 @@ class TestCompanySettingsScreen(FindingsCommon):
         company = self.company
         with Form(company, view=self.FORM) as form:
             form.lf_average_months = 4
+            form.lf_exchange_tolerance = 0.5
             form.lf_enabled = False
         self.assertEqual(company.lf_average_months, 4)
+        self.assertEqual(company.lf_exchange_tolerance, 0.5)
         self.assertFalse(company.lf_enabled)
         with Form(company, view=self.FORM) as form:
             form.lf_enabled = True
@@ -391,7 +393,8 @@ class TestCompanySettingsScreen(FindingsCommon):
         # Every setting of the Forecasting block of the general Settings screen is offered.
         arch = self.env.ref(self.FORM).arch
         for name in ('lf_enabled', 'lf_default_md_id', 'lf_completed_field_id', 'lf_completed_value',
-                     'lf_lob_plan_id', 'lf_average_months', 'lf_default_lob_id', 'lf_new_year_open_to'):
+                     'lf_lob_plan_id', 'lf_exchange_tolerance', 'lf_average_months', 'lf_default_lob_id',
+                     'lf_new_year_open_to'):
             self.assertIn('name="%s"' % name, arch)
 
     def test_menu_opens_the_company_screen(self):
@@ -447,3 +450,130 @@ class TestInvoiceInAnotherCurrency(FindingsCommon):
         figures = order_figures.compute(self.env, order, CUTOFF)[order.id]
         self.assertEqual(figures['invoiced_cutoff'], -500.0)
 
+
+@tagged('post_install', '-at_install')
+@freeze_time('2026-12-03 08:00:00')
+class TestExchangeDifference(FindingsCommon):
+    """Found on the staging build: a line invoiced in full by quantity, in another currency
+    than the order, was booked slightly below the line value. That value will never be
+    invoiced, yet the order stayed under "not fully invoiced". Within the tolerance of the
+    company it is an exchange difference and not remaining value."""
+
+    CLOSE = 'Close the order, or forecast further billing.'
+    FORECAST = 'Forecast the remaining value, record a nil forecast, or close the order.'
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # One unit of the other currency is two units of the company currency.
+        cls.other_currency = cls.env['res.currency'].create({'name': 'ZZT', 'symbol': 'Zt', 'rounding': 0.01})
+        cls.env['res.currency.rate'].create({
+            'currency_id': cls.other_currency.id, 'company_id': cls.company.id, 'name': '2026-11-01', 'rate': 0.5})
+
+    def invoice_in_full(self, order, prices, currency=None):
+        """Invoice the order lines in full by quantity at the given unit prices; ``None`` leaves a line out."""
+        move = order._create_invoices()
+        move.write({'currency_id': (currency or self.other_currency).id,
+                    'invoice_date': date(2026, 11, 10), 'date': date(2026, 11, 10)})
+        for inv_line, price in zip(move.invoice_line_ids, prices):
+            if price is None:
+                inv_line.unlink()
+            else:
+                inv_line.write({'quantity': inv_line.sale_line_ids.product_uom_qty, 'price_unit': price})
+        move.action_post()
+        return move
+
+    def figures(self, order):
+        return order_figures.compute(self.env, order, CUTOFF)[order.id]
+
+    def test_value_that_will_not_be_invoiced_is_not_remaining_value(self):
+        order = self.make_order([(self.product_fixed, 1, 100000.0)])
+        move = self.invoice_in_full(order, [49990.0])
+        self.assertEqual(-move.invoice_line_ids.balance, 99980.0)
+        self.assertEqual(self.company.lf_exchange_tolerance, 1.0)
+        figures = self.figures(order)
+        self.assertEqual(figures['invoiced_cutoff'], 99980.0)
+        self.assertEqual(figures['exchange_difference'], 20.0)
+        self.assertEqual(figures['remaining'], 0.0)
+        self.assertFalse(figures['is_overbilled'])
+        self.assertEqual([line['remaining'] for line in figures['lines']], [0.0])
+
+    def test_review_follows_the_tolerance(self):
+        order = self.make_order([(self.product_fixed, 1, 100000.0)])
+        self.invoice_in_full(order, [49990.0])
+        # Without a tolerance the order has value to forecast.
+        self.company.lf_exchange_tolerance = 0.0
+        cycle = self.run_cycle()
+        item = self.item_of(cycle, self.director_a, order)
+        self.assertEqual((item.step, item.remaining, item.exchange_difference), (4, 20.0, 0.0))
+        self.assertEqual(item._lf_issues(), [self.FORECAST])
+        # With the tolerance, the next refresh of the review leaves nothing to forecast.
+        self.company.lf_exchange_tolerance = 1.0
+        item.review_id.sudo()._lf_refresh()
+        self.assertEqual((item.step, item.remaining, item.exchange_difference), (5, 0.0, 20.0))
+        self.assertEqual(item.invoiced_cutoff, 99980.0)
+        self.assertEqual(item.difference, 0.0)
+        self.assertEqual(item._lf_issues(), [self.CLOSE])
+        item.order_response = 'nil'
+        self.assertIn('A nil forecast applies only where value remains.', ' '.join(item._lf_issues()))
+
+    def test_new_review_places_the_order_under_fully_invoiced(self):
+        order = self.make_order([(self.product_fixed, 1, 100000.0)])
+        self.invoice_in_full(order, [49990.0])
+        item = self.item_of(self.run_cycle(), self.director_a, order)
+        self.assertEqual((item.step, item.remaining, item.exchange_difference), (5, 0.0, 20.0))
+        self.assertEqual(item._lf_issues(), [self.CLOSE])
+
+    def test_limit_of_the_tolerance(self):
+        inside = self.make_order([(self.product_fixed, 1, 100000.0)])
+        self.invoice_in_full(inside, [49500.0])
+        figures = self.figures(inside)
+        self.assertEqual((figures['exchange_difference'], figures['remaining']), (1000.0, 0.0))
+        outside = self.make_order([(self.product_fixed, 1, 100000.0)])
+        self.invoice_in_full(outside, [49499.99])
+        figures = self.figures(outside)
+        self.assertEqual((figures['exchange_difference'], figures['remaining']), (0.0, 1000.02))
+        self.company.lf_exchange_tolerance = 0.0
+        figures = self.figures(inside)
+        self.assertEqual((figures['exchange_difference'], figures['remaining']), (0.0, 1000.0))
+
+    def test_invoice_in_the_order_currency_is_not_covered(self):
+        order = self.make_order([(self.product_fixed, 1, 100000.0)])
+        self.invoice_in_full(order, [99980.0], currency=self.company.currency_id)
+        figures = self.figures(order)
+        self.assertEqual((figures['exchange_difference'], figures['remaining']), (0.0, 20.0))
+
+    def test_line_not_invoiced_in_full_is_not_covered(self):
+        order = self.make_order([(self.product_fixed, 4, 25000.0)])
+        move = order._create_invoices()
+        move.write({'currency_id': self.other_currency.id,
+                    'invoice_date': date(2026, 11, 10), 'date': date(2026, 11, 10)})
+        move.invoice_line_ids.write({'quantity': 3, 'price_unit': 16660.0})
+        move.action_post()
+        figures = self.figures(order)
+        self.assertEqual((figures['exchange_difference'], figures['remaining']), (0.0, 40.0))
+
+    def test_other_lines_of_the_order_keep_their_remaining_value(self):
+        order = self.make_order([(self.product_fixed, 1, 100000.0), (self.product_fixed, 1, 40000.0)])
+        self.invoice_in_full(order, [49990.0, None])
+        figures = self.figures(order)
+        self.assertEqual(figures['order_value'], 140000.0)
+        self.assertEqual(figures['invoiced_cutoff'], 99980.0)
+        self.assertEqual(figures['exchange_difference'], 20.0)
+        self.assertEqual(figures['remaining'], 40000.0)
+        self.assertEqual(sum(group['remaining'] for group in order_figures.groups_for_split(figures)), 40000.0)
+        item = self.item_of(self.run_cycle(), self.director_a, order)
+        self.assertEqual((item.step, item.remaining), (4, 40000.0))
+
+    def test_invoiced_above_the_order_value_stays_overbilled(self):
+        order = self.make_order([(self.product_fixed, 1, 100000.0)])
+        self.invoice_in_full(order, [50010.0])
+        figures = self.figures(order)
+        self.assertTrue(figures['is_overbilled'])
+        self.assertEqual((figures['exchange_difference'], figures['remaining']), (0.0, -20.0))
+
+    def test_tolerance_is_between_nil_and_five_per_cent(self):
+        for wrong in (-0.1, 5.01):
+            with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                self.company.lf_exchange_tolerance = wrong
+        self.company.lf_exchange_tolerance = 5.0

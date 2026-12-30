@@ -33,6 +33,10 @@
                                  help="Analytic plan that holds the lines of business">
                             <field name="lf_lob_plan_id" options="{'no_create': True}"/>
                         </setting>
+                        <setting id="lf_exchange_tolerance" company_dependent="1"
+                                 help="A line invoiced in full by quantity in another currency: up to this percentage of the line value is an exchange difference, not remaining value">
+                            <field name="lf_exchange_tolerance"/>
+                        </setting>
                     </block>
                     <block title="Expenses" id="linked_forecast_expenses">
                         <setting id="lf_average_months" company_dependent="1"
