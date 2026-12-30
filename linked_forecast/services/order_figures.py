@@ -69,8 +69,13 @@ def compute(env, orders, cutoff):
                 continue
             amount = sign * inv_line.price_subtotal
             if inv_line.currency_id != sale_line.currency_id:
-                amount = inv_line.currency_id._convert(
-                    amount, sale_line.currency_id, move.company_id, move.date)
+                if sale_line.currency_id == inv_line.company_currency_id:
+                    # The amount as booked, at the rate the invoice was posted with. A rate
+                    # loaded for that day afterwards must not change the invoiced amount.
+                    amount = -inv_line.balance
+                else:
+                    amount = inv_line.currency_id._convert(
+                        amount, sale_line.currency_id, move.company_id, move.date)
             quantity = sign * inv_line.product_uom_id._compute_quantity(
                 inv_line.quantity, sale_line.product_uom_id, round=False
             ) if inv_line.product_uom_id and sale_line.product_uom_id else sign * inv_line.quantity
