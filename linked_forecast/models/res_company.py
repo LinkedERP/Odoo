@@ -4,6 +4,11 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from ..services.dates import add_months
 
 
+# Fields that may mark a sales order as Completed. Also set on the settings screen:
+# a related field does not take over the restriction of the field it relates to.
+COMPLETED_FIELD_DOMAIN = "[('model', '=', 'sale.order'), ('ttype', 'in', ('boolean', 'selection')), ('store', '=', True)]"
+
+
 class ResCompany(models.Model):
     _inherit = 'res.company'
 
@@ -12,7 +17,7 @@ class ResCompany(models.Model):
         help='A monthly review cycle is opened for this company.')
     lf_completed_field_id = fields.Many2one(
         'ir.model.fields', string='Completed Field', ondelete='set null',
-        domain="[('model', '=', 'sale.order'), ('ttype', 'in', ('boolean', 'selection')), ('store', '=', True)]",
+        domain=COMPLETED_FIELD_DOMAIN,
         help='Existing field on the sales order that marks an order as Completed.')
     lf_completed_value = fields.Char(
         string='Completed Value',
@@ -38,6 +43,16 @@ class ResCompany(models.Model):
         'CHECK(lf_average_months > 0)',
         'The number of months in the average must be at least one.',
     )
+
+    @api.constrains('lf_completed_field_id')
+    def _check_lf_completed_field(self):
+        for company in self:
+            field = company.lf_completed_field_id
+            if field and (field.model != 'sale.order' or field.ttype not in ('boolean', 'selection')
+                          or not field.store):
+                raise ValidationError(_(
+                    'The completed field must be a stored tick box or selection field of the sales order; '
+                    '%(field)s of %(model)s is not.', field=field.field_description, model=field.model))
 
     # ------------------------------------------------------------------
     # Access helpers (Technical Design 5)
