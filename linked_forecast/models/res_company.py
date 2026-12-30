@@ -19,6 +19,8 @@ class ResCompany(models.Model):
         'ir.model.fields', string='Completed Field', ondelete='set null',
         domain=COMPLETED_FIELD_DOMAIN,
         help='Existing field on the sales order that marks an order as Completed.')
+    lf_completed_field_type = fields.Selection(
+        related='lf_completed_field_id.ttype', string='Completed Field Type')
     lf_completed_value = fields.Char(
         string='Completed Value',
         help='For a selection field: the technical value that means Completed.')
@@ -53,6 +55,11 @@ class ResCompany(models.Model):
                 raise ValidationError(_(
                     'The completed field must be a stored tick box or selection field of the sales order; '
                     '%(field)s of %(model)s is not.', field=field.field_description, model=field.model))
+
+    @api.constrains('lf_default_lob_id', 'lf_lob_plan_id')
+    def _check_lf_default_lob(self):
+        for company in self:
+            company._lf_check_lob(company.lf_default_lob_id)
 
     # ------------------------------------------------------------------
     # Access helpers (Technical Design 5)

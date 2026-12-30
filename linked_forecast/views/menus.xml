@@ -30,7 +30,7 @@
 
     <menuitem id="menu_config" name="Configuration" parent="menu_root" sequence="90"
               groups="linked_forecast.group_forecast_md"/>
-    <menuitem id="menu_config_settings" name="Settings" parent="menu_config" action="action_settings" sequence="10"/>
+    <menuitem id="menu_config_settings" name="Settings" parent="menu_config" action="action_company_settings" sequence="10"/>
     <menuitem id="menu_config_accounts" name="Accounts" parent="menu_config" action="action_account_setup" sequence="20"/>
     <menuitem id="menu_config_expenses" name="Expense Lines and Assignments" parent="menu_config" action="action_expenses" sequence="30"/>
     <menuitem id="menu_config_reasons" name="Reasons" parent="menu_config" action="action_reasons" sequence="40"/>
