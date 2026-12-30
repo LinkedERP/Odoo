@@ -1,6 +1,6 @@
 {
     'name': 'LinkedERP Forecasting',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'summary': 'Monthly revenue and expense forecasting and budget generation',
     'description': """
 Monthly review of quotes and sales orders, expense forecasting by vendor and
@@ -37,6 +37,7 @@ forecasts. Built from Functional Specification v1.1 and Technical Design v0.1.
         'views/reason_views.xml',
         'views/sale_order_views.xml',
         'views/settings.xml',
+        'views/res_company_views.xml',
         'views/menus.xml',
     ],
     'application': True,
