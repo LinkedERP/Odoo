@@ -510,7 +510,7 @@ class TestExchangeDifference(FindingsCommon):
         # With the tolerance, the next refresh of the review leaves nothing to forecast.
         self.company.lf_exchange_tolerance = 1.0
         item.review_id.sudo()._lf_refresh()
-        self.assertEqual((item.remaining, item.exchange_difference), (0.0, 20.0))
+        self.assertEqual((item.step, item.remaining, item.exchange_difference), (5, 0.0, 20.0))
         self.assertEqual(item.invoiced_cutoff, 99980.0)
         self.assertEqual(item.difference, 0.0)
         self.assertEqual(item._lf_issues(), [self.CLOSE])
