@@ -10,9 +10,10 @@ from unittest.mock import patch
 from freezegun import freeze_time
 
 from odoo import Command
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 
+from ..models.res_company import COMPLETED_FIELD_DOMAIN
 from ..services import order_figures
 from .common import ForecastCommon
 
@@ -329,3 +330,38 @@ class TestSeveralCompanies(FindingsCommon):
         # The first company is not affected: it holds no line on that account.
         self.assertFalse(self.env['linked.forecast.expense'].sudo().search(
             [('company_id', '=', self.company.id), ('account_id', '=', account.id)]))
+
+
+@tagged('post_install', '-at_install')
+class TestCompletedFieldSetting(FindingsCommon):
+    """Found when the settings were entered on the staging build: the selector of the
+    completed field offered the fields of every model."""
+
+    def test_settings_screen_offers_sales_order_fields_only(self):
+        from odoo.fields import Domain
+        Settings = self.env['res.config.settings']
+        field = Settings._fields['lf_completed_field_id']
+        self.assertEqual(field.domain, COMPLETED_FIELD_DOMAIN)
+        self.assertEqual(self.env['res.company']._fields['lf_completed_field_id'].domain, COMPLETED_FIELD_DOMAIN)
+        # The view sent to the browser carries the restriction.
+        described = Settings.fields_get(['lf_completed_field_id'])['lf_completed_field_id']
+        self.assertEqual(described['domain'], COMPLETED_FIELD_DOMAIN)
+        offered = self.env['ir.model.fields'].search(Domain(eval(COMPLETED_FIELD_DOMAIN)))  # noqa: S307 constant
+        self.assertTrue(offered)
+        self.assertEqual(set(offered.mapped('model')), {'sale.order'})
+        self.assertLessEqual(set(offered.mapped('ttype')), {'boolean', 'selection'})
+        self.assertIn(self.company.lf_completed_field_id, offered)
+
+    def test_company_refuses_a_field_of_another_model(self):
+        Fields = self.env['ir.model.fields']
+        wrong_model = Fields._get('res.partner', 'active')
+        wrong_type = Fields._get('sale.order', 'name')
+        not_stored = Fields.search([('model', '=', 'sale.order'), ('ttype', '=', 'boolean'), ('store', '=', False)], limit=1)
+        for wrong in (wrong_model, wrong_type, not_stored):
+            if not wrong:
+                continue
+            with self.assertRaises(ValidationError), self.env.cr.savepoint():
+                self.company.lf_completed_field_id = wrong
+        good = self.company.lf_completed_field_id
+        self.company.lf_completed_field_id = False
+        self.company.lf_completed_field_id = good
