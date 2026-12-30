@@ -15,6 +15,7 @@ class ResConfigSettings(models.TransientModel):
     lf_default_lob_id = fields.Many2one(related='company_id.lf_default_lob_id', readonly=False)
     lf_default_md_id = fields.Many2one(related='company_id.lf_default_md_id', readonly=False)
     lf_average_months = fields.Integer(related='company_id.lf_average_months', readonly=False)
+    lf_exchange_tolerance = fields.Float(related='company_id.lf_exchange_tolerance', readonly=False)
     lf_new_year_open_to = fields.Date(related='company_id.lf_new_year_open_to')
 
     def action_lf_open_new_year(self):

@@ -36,6 +36,12 @@ class ResCompany(models.Model):
     lf_average_months = fields.Integer(
         string='Months in the Average', default=3,
         help='Number of closed months in the average of recent actuals (BR-11).')
+    lf_exchange_tolerance = fields.Float(
+        string='Exchange Difference Tolerance (%)', default=1.0, digits=(5, 2),
+        help='An order line that is invoiced in full by quantity, with an invoice in another currency '
+             'than the order, can show a small value that will never be invoiced. Up to this percentage '
+             'of the line value it is treated as an exchange difference and not as remaining value. '
+             'Zero switches the tolerance off.')
     lf_import_done = fields.Boolean(string='First Import Done', readonly=True, copy=False)
     lf_new_year_open_to = fields.Date(
         string='New-Year Forecasting Opened To',
@@ -55,6 +61,12 @@ class ResCompany(models.Model):
                 raise ValidationError(_(
                     'The completed field must be a stored tick box or selection field of the sales order; '
                     '%(field)s of %(model)s is not.', field=field.field_description, model=field.model))
+
+    @api.constrains('lf_exchange_tolerance')
+    def _check_lf_exchange_tolerance(self):
+        for company in self:
+            if not 0.0 <= company.lf_exchange_tolerance <= 5.0:
+                raise ValidationError(_('The exchange difference tolerance must be between 0 and 5 per cent.'))
 
     @api.constrains('lf_default_lob_id', 'lf_lob_plan_id')
     def _check_lf_default_lob(self):

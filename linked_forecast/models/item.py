@@ -63,7 +63,12 @@ class LinkedForecastItem(models.Model):
     order_value = fields.Monetary(readonly=True)
     invoiced_cutoff = fields.Monetary(string='Invoiced to Cut-off', readonly=True)
     invoiced_current = fields.Monetary(string='Invoiced This Month', readonly=True)
-    remaining = fields.Monetary(readonly=True)
+    remaining = fields.Monetary(
+        readonly=True, help='Order value, less invoiced to cut-off, less the exchange difference.')
+    exchange_difference = fields.Monetary(
+        readonly=True,
+        help='Value of lines that are invoiced in full by quantity, with an invoice in another currency, '
+             'that will not be invoiced. Within the tolerance of the company it is not remaining value.')
     uninvoiced = fields.Monetary(string='Delivered, Not Invoiced', readonly=True)
     uninvoiced_detail = fields.Text(readonly=True)
     draft_invoiced = fields.Monetary(string='Draft Invoices (Pending)', readonly=True)
@@ -306,6 +311,7 @@ class LinkedForecastItem(models.Model):
             'invoiced_cutoff': figures['invoiced_cutoff'],
             'invoiced_current': figures['invoiced_current'],
             'remaining': figures['remaining'],
+            'exchange_difference': figures['exchange_difference'],
             'uninvoiced': figures['uninvoiced'],
             'uninvoiced_detail': '\n'.join(figures['uninvoiced_detail']) or False,
             'draft_invoiced': figures['draft_invoiced'],
