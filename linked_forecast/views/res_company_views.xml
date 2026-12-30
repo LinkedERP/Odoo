@@ -42,6 +42,7 @@
                             <field name="lf_completed_value" string="Value that means Completed"
                                    invisible="lf_completed_field_type != 'selection'"/>
                             <field name="lf_lob_plan_id" options="{'no_create': True}"/>
+                            <field name="lf_exchange_tolerance"/>
                         </group>
                         <group string="Expenses">
                             <field name="lf_average_months"/>

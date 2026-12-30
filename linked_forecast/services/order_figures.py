@@ -3,6 +3,12 @@
 One implementation, used by the review screen, the validation and the split
 at submission. Amounts exclude VAT and are in the order currency. The
 accounting date of an invoice decides on which side of the cut-off it falls.
+
+Exchange difference. An invoice in another currency than the order counts at
+the amount booked. A line invoiced in full by quantity can then show a small
+value that will never be invoiced. Where that value is within the tolerance of
+the company, it is reported as the exchange difference of the order and is not
+part of the remaining value. Invoiced above the order value is left to BR-04.
 """
 from collections import defaultdict
 
@@ -59,7 +65,7 @@ def compute(env, orders, cutoff):
 
     per_line = defaultdict(lambda: {
         'amount_cutoff': 0.0, 'amount_current': 0.0, 'amount_draft': 0.0,
-        'qty_posted': 0.0, 'qty_cutoff': 0.0})
+        'qty_posted': 0.0, 'qty_cutoff': 0.0, 'other_currency': False})
     sale_line_ids = set(sale_lines.ids)
     for inv_line in invoice_lines:
         move = inv_line.move_id
@@ -86,6 +92,8 @@ def compute(env, orders, cutoff):
                 bucket['amount_cutoff'] += amount
                 bucket['qty_cutoff'] += quantity
                 bucket['qty_posted'] += quantity
+                if inv_line.currency_id != sale_line.currency_id:
+                    bucket['other_currency'] = True
             else:
                 bucket['amount_current'] += amount
                 bucket['qty_posted'] += quantity
@@ -100,9 +108,11 @@ def compute(env, orders, cutoff):
         lob_ids = lob_ids_by_company[company.id]
         currency = order.currency_id
         rounding = currency.rounding or 0.01
+        tolerance = max(company.lf_exchange_tolerance or 0.0, 0.0) / 100.0
         figures = {
             'order_value': 0.0, 'invoiced_cutoff': 0.0, 'invoiced_current': 0.0,
             'draft_invoiced': 0.0, 'uninvoiced': 0.0, 'uninvoiced_detail': [],
+            'exchange_difference': 0.0,
             'line_overbilled': False, 'types': [], 'lines': [], 'missing_lob': False,
         }
         fiscal_position = order.fiscal_position_id
@@ -119,9 +129,17 @@ def compute(env, orders, cutoff):
             engagement = line._lf_engagement_type()
             if engagement not in figures['types']:
                 figures['types'].append(engagement)
-            if float_compare(bucket['qty_cutoff'], line.product_uom_qty,
-                             precision_rounding=line.product_uom_id.rounding or 0.01) > 0:
+            quantity_state = float_compare(bucket['qty_cutoff'], line.product_uom_qty,
+                                           precision_rounding=line.product_uom_id.rounding or 0.01)
+            if quantity_state > 0:
                 figures['line_overbilled'] = True
+            line_remaining = line.price_subtotal - bucket['amount_cutoff']
+            if (tolerance and bucket['other_currency'] and quantity_state == 0
+                    and float_compare(line_remaining, 0.0, precision_rounding=rounding) > 0
+                    and float_compare(line_remaining, line.price_subtotal * tolerance,
+                                      precision_rounding=rounding) <= 0):
+                figures['exchange_difference'] += line_remaining
+                line_remaining = 0.0
             if line.product_id.invoice_policy == 'delivery':
                 open_qty = line.qty_delivered - bucket['qty_posted']
                 if float_compare(open_qty, 0.0, precision_rounding=line.product_uom_id.rounding or 0.01) > 0:
@@ -141,15 +159,17 @@ def compute(env, orders, cutoff):
             figures['lines'].append({
                 'line_id': line.id,
                 'subtotal': line.price_subtotal,
-                'remaining': line.price_subtotal - bucket['amount_cutoff'],
+                'remaining': line_remaining,
                 'type': engagement,
                 'allows_excess': engagement in EXCESS_TYPES,
                 'account_id': account.id if account else False,
                 'lobs': lobs,
             })
-        for key in ('order_value', 'invoiced_cutoff', 'invoiced_current', 'draft_invoiced', 'uninvoiced'):
+        for key in ('order_value', 'invoiced_cutoff', 'invoiced_current', 'draft_invoiced', 'uninvoiced',
+                    'exchange_difference'):
             figures[key] = currency.round(figures[key])
-        figures['remaining'] = currency.round(figures['order_value'] - figures['invoiced_cutoff'])
+        figures['remaining'] = currency.round(
+            figures['order_value'] - figures['invoiced_cutoff'] - figures['exchange_difference'])
         figures['is_overbilled'] = bool(
             float_compare(figures['invoiced_cutoff'], figures['order_value'], precision_rounding=rounding) > 0
             or figures['line_overbilled'])

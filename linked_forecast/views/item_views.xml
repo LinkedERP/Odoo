@@ -126,6 +126,7 @@
                             <field name="cutoff_date"/>
                             <field name="order_value"/>
                             <field name="invoiced_cutoff" invisible="kind != 'order'"/>
+                            <field name="exchange_difference" invisible="kind != 'order' or not exchange_difference"/>
                             <field name="remaining" invisible="kind != 'order'"/>
                             <field name="invoiced_current" invisible="kind != 'order'"/>
                             <field name="uninvoiced" invisible="kind != 'order'"/>
