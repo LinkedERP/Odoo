@@ -11,7 +11,7 @@ from freezegun import freeze_time
 
 from odoo import Command
 from odoo.exceptions import AccessError, ValidationError
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 
 from ..models.res_company import COMPLETED_FIELD_DOMAIN
 from ..services import order_figures
@@ -365,3 +365,55 @@ class TestCompletedFieldSetting(FindingsCommon):
         good = self.company.lf_completed_field_id
         self.company.lf_completed_field_id = False
         self.company.lf_completed_field_id = good
+
+
+@tagged('post_install', '-at_install')
+@freeze_time('2026-12-03 08:00:00')
+class TestCompanySettingsScreen(FindingsCommon):
+    """Found on the staging build: the general Settings screen saves the settings of every
+    app together, so it could not be saved for a company in which a required setting of
+    another app was empty. The Forecasting settings have a screen of their own."""
+
+    FORM = 'linked_forecast.view_company_forecast_form'
+
+    def test_settings_are_saved_on_the_company_screen(self):
+        company = self.company
+        with Form(company, view=self.FORM) as form:
+            form.lf_average_months = 4
+            form.lf_enabled = False
+        self.assertEqual(company.lf_average_months, 4)
+        self.assertFalse(company.lf_enabled)
+        with Form(company, view=self.FORM) as form:
+            form.lf_enabled = True
+            form.lf_default_lob_id = self.lob_ps
+        self.assertTrue(company.lf_enabled)
+        self.assertEqual(company.lf_default_lob_id, self.lob_ps)
+        # Every setting of the Forecasting block of the general Settings screen is offered.
+        arch = self.env.ref(self.FORM).arch
+        for name in ('lf_enabled', 'lf_default_md_id', 'lf_completed_field_id', 'lf_completed_value',
+                     'lf_lob_plan_id', 'lf_average_months', 'lf_default_lob_id', 'lf_new_year_open_to'):
+            self.assertIn('name="%s"' % name, arch)
+
+    def test_menu_opens_the_company_screen(self):
+        action = self.env.ref('linked_forecast.menu_config_settings').action
+        self.assertEqual(action._name, 'ir.actions.act_window')
+        self.assertEqual(action.res_model, 'res.company')
+        self.assertEqual(action.view_ids.mapped('view_id'), self.env.ref(
+            'linked_forecast.view_company_forecast_list') + self.env.ref(self.FORM))
+        # The standard company screens stay the default ones.
+        Company = self.env['res.company']
+        self.assertNotEqual(Company.get_view(view_type='form')['id'], self.env.ref(self.FORM).id)
+        self.assertNotEqual(Company.get_view(view_type='list')['id'],
+                            self.env.ref('linked_forecast.view_company_forecast_list').id)
+
+    def test_general_lob_must_belong_to_the_plan_and_the_company(self):
+        Analytic = self.env['account.analytic.account']
+        other_plan = self.env['account.analytic.plan'].create({'name': 'Other plan (test)'})
+        outside = Analytic.create({'name': 'Outside', 'plan_id': other_plan.id, 'company_id': False})
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            self.company.lf_default_lob_id = outside
+        other_company = self.env['res.company'].create({'name': 'Other company (test)'})
+        foreign = Analytic.create({'name': 'Foreign', 'plan_id': self.plan.id, 'company_id': other_company.id})
+        with self.assertRaises(ValidationError), self.env.cr.savepoint():
+            self.company.lf_default_lob_id = foreign
+        self.company.lf_default_lob_id = self.lob_general

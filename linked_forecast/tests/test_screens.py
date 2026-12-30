@@ -56,7 +56,9 @@ class TestScreens(ForecastCommon):
         domain = safe_eval(action.domain or '[]', {'uid': user.id})
         Model = Model.with_context(**{k: v for k, v in context.items() if not k.startswith('search_default')})
         modes = [mode.strip() for mode in action.view_mode.split(',')]
-        views = Model.get_views([(False, mode) for mode in modes] + [(False, 'search')], {'action_id': action.id})
+        own = {mode: view_id for view_id, mode in action.views}  # the views the action names, else the default ones
+        views = Model.get_views([(own.get(mode, False), mode) for mode in modes] + [(False, 'search')],
+                                {'action_id': action.id})
         loaded = 0
         for mode in modes:
             arch = etree.fromstring(views['views'][mode]['arch'])
@@ -73,8 +75,10 @@ class TestScreens(ForecastCommon):
         # Filters and groupings of the search view.
         search = etree.fromstring(views['views']['search']['arch'])
         for node in search.xpath('//filter[@domain]'):
+            # The web client also supplies the companies ticked in the company switcher.
             Model.search_count(domain + safe_eval(node.get('domain'), {
-                'uid': user.id, 'context_today': lambda: date(2026, 12, 3)}))
+                'uid': user.id, 'context_today': lambda: date(2026, 12, 3),
+                'allowed_company_ids': self.company.ids}))
         return loaded
 
     def test_all_actions_load_for_the_managing_director(self):
