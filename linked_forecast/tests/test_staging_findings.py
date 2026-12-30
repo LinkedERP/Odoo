@@ -417,3 +417,33 @@ class TestCompanySettingsScreen(FindingsCommon):
         with self.assertRaises(ValidationError), self.env.cr.savepoint():
             self.company.lf_default_lob_id = foreign
         self.company.lf_default_lob_id = self.lob_general
+
+
+@tagged('post_install', '-at_install')
+@freeze_time('2026-12-03 08:00:00')
+class TestInvoiceInAnotherCurrency(FindingsCommon):
+    """Found on the staging build: an order in the company currency, invoiced in a foreign
+    currency before that day's rate was loaded. The app converted the invoice again at the
+    later rate and showed an amount that differed from the books."""
+
+    def test_invoiced_amount_is_the_amount_booked(self):
+        currency = self.env['res.currency'].create({'name': 'ZZT', 'symbol': 'Zt', 'rounding': 0.01})
+        Rate = self.env['res.currency.rate']
+        Rate.create({'currency_id': currency.id, 'company_id': self.company.id, 'name': '2026-11-01', 'rate': 0.5})
+        order = self.make_order([(self.product_fixed, 1, 100000.0)])
+        move = order._create_invoices()
+        move.write({'currency_id': currency.id, 'invoice_date': date(2026, 11, 10), 'date': date(2026, 11, 10)})
+        move.invoice_line_ids.write({'quantity': 0.25, 'price_unit': 4000.0})
+        move.action_post()
+        line = move.invoice_line_ids
+        self.assertEqual(line.currency_id, currency)
+        self.assertEqual(-line.balance, 2000.0)
+        Rate.create({'currency_id': currency.id, 'company_id': self.company.id, 'name': '2026-11-10', 'rate': 0.4})
+        figures = order_figures.compute(self.env, order, CUTOFF)[order.id]
+        self.assertEqual(figures['invoiced_cutoff'], 2000.0)
+        self.assertEqual(figures['remaining'], 98000.0)
+        refund = move._reverse_moves([{'date': date(2026, 11, 20), 'invoice_date': date(2026, 11, 20)}])
+        refund.action_post()
+        figures = order_figures.compute(self.env, order, CUTOFF)[order.id]
+        self.assertEqual(figures['invoiced_cutoff'], -500.0)
+
